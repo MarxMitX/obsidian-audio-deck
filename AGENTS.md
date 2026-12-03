@@ -30,7 +30,7 @@ User-facing documentation is in `README.md`; this file is for coding agents.
 | `src/library.ts` | `Library`: index of audio files per category root, folder lookups |
 | `src/playlists.ts` | `PlaylistManager`: resolving playlist blocks, loaded playlist, playlists of the open note, code block cards |
 | `src/playlist-parser.ts` | Pure parser for the `audio-deck-playlist` code block |
-| `src/settings-tab.ts` | Settings tab and folder suggestions |
+| `src/settings-tab.ts` | Settings tab (declarative settings API: `getSettingDefinitions()`, keys mapped to settings in `createFields()`) |
 | `src/i18n.ts` | All UI texts (`T`). Never hard-code UI strings elsewhere |
 | `src/constants.ts`, `src/types.ts`, `src/utils.ts` | Constants and defaults, shared types, small helpers |
 | `test/*.test.ts` | Unit tests (Node test runner, bundled by `scripts/test.mjs`); only for modules without Obsidian runtime dependencies |
@@ -46,7 +46,8 @@ User-facing documentation is in `README.md`; this file is for coding agents.
   folder, narrowed by the filter) and wraps around endlessly. `AudioDeckPlugin.visibleItems()` is the single source
   of that list; the panel renders its tiles from it too.
 - New settings must be added to `AudioDeckSettings`, `defaultSettings()` and `loadSettings()` (the compiler enforces
-  the last one, because `loadSettings()` lists every field).
+  the last one, because `loadSettings()` lists every field); settings shown in the tab also get a `Key` and a `Field`
+  in `settings-tab.ts`.
 - Simple mode: fixed `DEFAULT_MODES`, master/category volume and mutes are ignored, playlist switches are ignored.
 - Playlists are identified by note path + index of the block in the note, never by name alone.
 - Names are shortened at the front (`…specific part`) by `fitAll()` / `shorten()` in the view, not by CSS.
@@ -63,8 +64,8 @@ User-facing documentation is in `README.md`; this file is for coding agents.
 - After deploying, the user has to turn the plugin off and on in Obsidian. The UI and the audio playback are not
   covered by automated tests: describe what was verified and what still needs a check in Obsidian.
 - `npm run lint` runs ESLint with `eslint-plugin-obsidianmd`, the rule set of Obsidian's community plugin scanner.
-  Keep it free of errors; the only accepted warning is `prefer-setting-definitions` (the declarative settings API
-  needs Obsidian 1.13, the plugin supports older versions).
+  Keep it free of errors and warnings (`minAppVersion` is 1.13.0, so the declarative settings API is used and no
+  API newer than that).
 - Releases: `npm version patch|minor|major` updates `package.json`, `manifest.json` and `versions.json`
   (`.npmrc` keeps the tag without a `v` prefix, as Obsidian requires);
   pushing the tag triggers `.github/workflows/release.yml`.

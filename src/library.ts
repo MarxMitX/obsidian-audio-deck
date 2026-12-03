@@ -83,19 +83,18 @@ export class Library {
     return wrap ? list[0] : null;
   }
 
+  /** Index of the category root folders; only these folders are read, not the whole vault. */
   private build(): PerGroup<FolderIndex> {
     const exts = this.extensions();
-    const files = this.plugin.app.vault.getFiles().filter((f) => this.isAudio(f, exts));
     const idx = {} as PerGroup<FolderIndex>;
     for (const g of GROUPS) {
       const root = normalizeRoot(this.plugin.settings.roots[g]);
+      const rootFolder = root === null ? null : this.plugin.app.vault.getFolderByPath(root);
       const folders = new Map<string, TFile[]>();
-      if (root !== null) {
-        const prefix = root + '/';
-        for (const f of files) {
-          if (!f.path.startsWith(prefix)) continue;
-          const parent = f.parent ? f.parent.path : '';
-          const rel = parent === root ? ROOT : parent.slice(prefix.length);
+      if (root !== null && rootFolder) {
+        for (const f of this.filesBelow(rootFolder, exts)) {
+          const parent = f.parent ? f.parent.path : root;
+          const rel = parent === root ? ROOT : parent.slice(root.length + 1);
           let list = folders.get(rel);
           if (!list) folders.set(rel, (list = []));
           list.push(f);

@@ -3,7 +3,7 @@
  * To add a language, add a block with the same keys to STRINGS (e.g. `de`).
  * The block is chosen from Obsidian's interface language; missing keys fall back to English.
  */
-import * as obsidian from 'obsidian';
+import { getLanguage } from 'obsidian';
 import type { Group, ModeKey } from './types';
 
 const en = {
@@ -91,6 +91,7 @@ const en = {
   avoidStatusBar: 'Keep clear of the status bar',
   avoidStatusBarDesc: 'Detects Obsidian\'s status bar (bottom right: backlinks, words, characters) when it covers the panel and leaves that space free.',
   bottomSpace: 'Extra space at the bottom (px)',
+  invalidNumber: 'Enter a number of 0 or more.',
   bottomSpaceDesc: 'Additional free space below the panel, e.g. if a theme or plugin covers it.',
 };
 
@@ -98,18 +99,7 @@ export type Strings = typeof en;
 
 const STRINGS: Record<string, Partial<Strings>> = { en };
 
-function detectLanguage(): string {
-  // getLanguage() exists since Obsidian 1.8.7; older versions keep the language in localStorage.
-  const api = obsidian as unknown as { getLanguage?: () => string };
-  try {
-    if (typeof api.getLanguage === 'function') return api.getLanguage();
-  } catch {
-    /* older Obsidian */
-  }
-  return window.localStorage.getItem('language') || 'en';
-}
-
-const lang = detectLanguage();
+const lang = getLanguage();
 
 /** Texts in the current language. */
 export const T: Strings = { ...en, ...(STRINGS[lang] ?? STRINGS[lang.split('-')[0]] ?? {}) };

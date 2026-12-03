@@ -183,6 +183,10 @@
   min-height: 64px;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--ad-tile-min), 1fr));
+  /* Every row as high as its tallest tile (at most three lines), also when the tiles do not fit and the
+     area scrolls: with the default `auto` rows, the grid would squeeze them to the tiles' min-height,
+     because a tile with overflow: hidden has no content-based minimum height. */
+  grid-auto-rows: max-content;
   gap: 4px;
   overflow-y: auto;
   align-content: start;
@@ -405,8 +409,3 @@
 }
 .ad-pl-problem { font-size: var(--font-ui-smaller); color: var(--text-warning); }
 
-/* ------------------------------------------------------------------ */
-/* Settings                                                            */
-/* ------------------------------------------------------------------ */
-
-.ad-setting-path { width: 260px; }

@@ -3,6 +3,21 @@
 All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] – 2026-12-03
+
+### Added
+- The settings can be found in the search of Obsidian's settings.
+
+### Changed
+- Requires Obsidian 1.13.0 or later (was 1.5.7). The settings tab uses Obsidian's declarative settings API, the folder
+  fields use Obsidian's own folder suggestions.
+- The audio index only reads the root folders of the categories instead of listing all files of the vault.
+- Release files come with a GitHub build provenance attestation.
+
+### Fixed
+- Tiles keep their height (up to three lines) when a category has more tiles than fit; before, the rows were squeezed
+  and the names cut off at the top and bottom.
+
 ## [1.0.0] – 2026-12-03
 
 First public version.

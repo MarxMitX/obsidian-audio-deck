@@ -1,5 +1,7 @@
 # Builds the plugin when a version tag (e.g. 1.0.1) is pushed and creates a
-# draft GitHub release with the files Obsidian needs.
+# draft GitHub release with the files Obsidian needs. The release files get a
+# build provenance attestation, so users can verify that they were built here
+# from this repository (gh attestation verify main.js --repo MarxMitX/obsidian-audio-deck).
 name: Release
 
 on:
@@ -9,6 +11,10 @@ on:
 
 permissions:
   contents: write
+  # artifact attestations: OIDC token for signing, storing the attestation
+  id-token: write
+  attestations: write
+  artifact-metadata: write
 
 jobs:
   build:
@@ -26,6 +32,14 @@ jobs:
           npm run lint
           npm test
           npm run build
+
+      - name: Attest build provenance
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            main.js
+            manifest.json
+            styles.css
 
       - name: Create release
         env:
