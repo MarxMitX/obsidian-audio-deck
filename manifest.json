@@ -1,0 +1,10 @@
+{
+  "id": "audio-deck",
+  "name": "Audio Deck",
+  "version": "1.0.0",
+  "minAppVersion": "1.5.7",
+  "description": "Play music, ambiance and sound effects from your vault in a sidebar soundboard for game masters, with playlists, fades and loops.",
+  "author": "MarxMitX",
+  "authorUrl": "https://github.com/MarxMitX",
+  "isDesktopOnly": false
+}

@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+
+# Build output (attached to GitHub releases instead)
+main.js
+*.js.map
+.test-build/
+
+# Local configuration
+.vault
+data.json
+
+# Editors and OS
+.idea/
+.vscode/
+*.code-workspace
+.DS_Store
+Thumbs.db
+
+# Demo vault and Obsidian profile for screenshots (scripts/screenshots.mjs)
+.demo-vault/
+.demo-profile/

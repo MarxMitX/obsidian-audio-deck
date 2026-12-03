@@ -1,0 +1,127 @@
+// Builds a demo vault for screenshots and manual testing: `.demo-vault/` in the project root.
+//
+//   node scripts/demo-vault.mjs        (or: npm run demo-vault)
+//
+// The vault contains a folder structure with silent audio files (generated with ffmpeg, so the
+// demo never makes noise), a session note with playlists, the plugin settings and the current
+// build of the plugin (run `npm run build` first). Running it again rebuilds the vault from scratch.
+import { execFileSync } from 'node:child_process';
+import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+export const DEMO_VAULT = path.join(projectRoot, '.demo-vault');
+
+/** Audio files: path below `Audio/` -> length in seconds. */
+const AUDIO = {
+  'Music/Battle/Epic Fight.mp3': 220,
+  'Music/Battle/Ambush.mp3': 184,
+  'Music/Battle/Last Stand.mp3': 251,
+  'Music/Battle/Ruins.mp3': 197,
+  'Music/Battle/Skirmish.mp3': 143,
+  'Music/Battle/Dragon Attack.mp3': 266,
+  'Music/Tavern/Drunken Bard.mp3': 175,
+  'Music/Tavern/Hearth and Ale.mp3': 203,
+  'Music/Tavern/Jig of the Prancing Pony.mp3': 158,
+  'Music/Travel/Open Road.mp3': 240,
+  'Music/Travel/Mountain Pass.mp3': 212,
+  'Music/Mystery/Whispering Halls.mp3': 230,
+  'Ambiance/Forest/Forest - Day.mp3': 60,
+  'Ambiance/Forest/Forest - Night.mp3': 60,
+  'Ambiance/Forest/Wolves Distant.mp3': 45,
+  'Ambiance/Rain/Rain Light.mp3': 60,
+  'Ambiance/Rain/Rain Heavy.mp3': 60,
+  'Ambiance/Rain/Thunderstorm.mp3': 90,
+  'Ambiance/City/Market Crowd.mp3': 75,
+  'Ambiance/City/Harbour.mp3': 80,
+  'Ambiance/Ruins/Wind in the ruins.mp3': 60,
+  'Ambiance/Ruins/Dripping Cave.mp3': 50,
+  'SFX/Weapons/Sword Clash.mp3': 2,
+  'SFX/Weapons/Arrow Hit.mp3': 1,
+  'SFX/Weapons/Bow Release.mp3': 1,
+  'SFX/Weapons/Shield Block.mp3': 2,
+  'SFX/Magic/Fireball.mp3': 3,
+  'SFX/Magic/Healing Spell.mp3': 4,
+  'SFX/Magic/Lightning Bolt.mp3': 3,
+  'SFX/Creatures/Dragon Roar.mp3': 5,
+  'SFX/Creatures/Goblin Laugh.mp3': 2,
+  'SFX/Creatures/Wolf Howl.mp3': 4,
+  'SFX/Doors/Door Creak.mp3': 3,
+  'SFX/Doors/Door Slam.mp3': 1,
+};
+
+const SESSION_NOTE = `# Session 12 – The ruins of Karak
+
+The party follows the old road into the ruins. Goblins wait in ambush behind the collapsed gate.
+
+## Scene 1: Ambush
+
+\`\`\`audio-deck-playlist
+Name: "Ambush in the ruins"
+Music: Exclusive, Continue
+  - [[Epic Fight.mp3]]
+  - [[Ruins.mp3]]
+  - [[Ambush.mp3]]
+Ambiance: Loop
+  - [[Wind in the ruins.mp3]]
+  - Audio/Ambiance/Rain
+SFX: Auto-play, Auto-remove
+  - [[Arrow Hit.mp3]]
+  - [[Sword Clash.mp3]]
+  - [[Goblin Laugh.mp3]]
+  - [[Shield Block.mp3]]
+\`\`\`
+
+## Scene 2: Back at the tavern
+
+\`\`\`audio-deck-playlist
+Name: "Tavern"
+Music:
+  - Audio/Music/Tavern
+Ambiance:
+  - [[Market Crowd.mp3]]
+\`\`\`
+`;
+
+const PLUGIN_DATA = {
+  roots: { music: 'Audio/Music', ambiance: 'Audio/Ambiance', sfx: 'Audio/SFX' },
+  selectedFolder: { music: 'Battle', ambiance: 'Forest', sfx: 'Weapons' },
+};
+
+function makeSilentMp3(file, seconds) {
+  execFileSync('ffmpeg', [
+    '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'anullsrc=r=22050:cl=mono',
+    '-t', String(seconds), '-b:a', '16k', file,
+  ]);
+}
+
+export async function buildDemoVault() {
+  await rm(DEMO_VAULT, { recursive: true, force: true });
+  for (const [rel, seconds] of Object.entries(AUDIO)) {
+    const file = path.join(DEMO_VAULT, 'Audio', rel);
+    await mkdir(path.dirname(file), { recursive: true });
+    makeSilentMp3(file, seconds);
+  }
+  await mkdir(path.join(DEMO_VAULT, 'Sessions'), { recursive: true });
+  await writeFile(path.join(DEMO_VAULT, 'Sessions', 'Session 12.md'), SESSION_NOTE);
+
+  const obsidian = path.join(DEMO_VAULT, '.obsidian');
+  const plugin = path.join(obsidian, 'plugins', 'audio-deck');
+  await mkdir(plugin, { recursive: true });
+  for (const f of ['main.js', 'manifest.json', 'styles.css']) {
+    await copyFile(path.join(projectRoot, f), path.join(plugin, f));
+  }
+  await writeFile(path.join(plugin, 'data.json'), JSON.stringify(PLUGIN_DATA, null, 2));
+  await writeFile(path.join(obsidian, 'community-plugins.json'), JSON.stringify(['audio-deck']));
+  await writeFile(path.join(obsidian, 'app.json'), JSON.stringify({ showInlineTitle: false }));
+  await writeFile(path.join(obsidian, 'appearance.json'), JSON.stringify({ theme: 'obsidian' }));
+  // Sanity check: the plugin build exists and is current enough to load
+  await readFile(path.join(plugin, 'main.js'));
+  console.log(`Demo vault built in ${DEMO_VAULT}`);
+}
+
+// Executed directly (not imported)
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  await buildDemoVault();
+}

@@ -1,0 +1,412 @@
+/*
+ * Audio Deck – styles of the sidebar panel (.audio-deck) and the playlist cards in notes (.ad-pl-card).
+ *
+ * Variables set from code:
+ *   --ad-tile-min      minimum tile width (setting)
+ *   --ad-bottom-space  free space at the bottom (status bar + setting)
+ *   --ad-progress      width of a progress bar fill
+ */
+
+/* ------------------------------------------------------------------ */
+/* Shared                                                              */
+/* ------------------------------------------------------------------ */
+
+.audio-deck,
+.ad-pl-card {
+  /* text on the light category colours */
+  --ad-on-color: #1a1a1a;
+}
+.audio-deck [data-group="music"],
+.ad-pl-card [data-group="music"] { --ad-color: var(--color-purple); }
+.audio-deck [data-group="ambiance"],
+.ad-pl-card [data-group="ambiance"] { --ad-color: var(--color-green); }
+.audio-deck [data-group="sfx"],
+.ad-pl-card [data-group="sfx"] { --ad-color: var(--color-orange); }
+
+.audio-deck .ad-empty,
+.ad-pl-card .ad-empty {
+  color: var(--text-faint);
+  font-size: var(--font-ui-smaller);
+  font-style: italic;
+  padding: 2px 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Panel                                                               */
+/* ------------------------------------------------------------------ */
+
+/* The selector is specific enough to override Obsidian's padding and overflow of .view-content. */
+.workspace-leaf-content[data-type="audio-deck"] > .view-content.audio-deck {
+  --ad-tile-min: 110px;
+  --ad-active-h: 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  overflow: hidden;
+  padding: 6px 8px var(--ad-bottom-space, 6px);
+}
+
+.audio-deck .ad-btn { padding: 2px; height: auto; }
+.audio-deck .ad-btn svg { width: 14px; height: 14px; }
+.audio-deck .ad-slider { flex: 1; min-width: 0; }
+
+/* Master row: mute, volume, stop all, remove all */
+.audio-deck .ad-master { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; }
+
+/* Mute buttons; the slider (and percentage) next to a muted button is dimmed */
+.audio-deck .ad-mute { color: var(--text-muted); }
+.audio-deck .ad-mute.is-muted { color: var(--text-error); }
+.audio-deck .is-muted > .ad-slider,
+.audio-deck .is-muted > .ad-vol-pct { opacity: 0.35; }
+
+/* ------------------------------------------------------------------ */
+/* Playlist bar: loaded playlist + playlists of the open note          */
+/* ------------------------------------------------------------------ */
+
+.audio-deck .ad-plbar { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 4px; }
+.audio-deck .ad-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  padding: 1px 6px;
+  border-radius: 10px;
+  border: 1px dashed var(--background-modifier-border-hover);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+  cursor: pointer;
+  user-select: none;
+}
+.audio-deck .ad-chip:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
+.audio-deck .ad-chip.is-loaded {
+  border: 1px solid var(--interactive-accent);
+  background: var(--interactive-accent);
+  color: var(--text-on-accent);
+}
+.audio-deck .ad-chip-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; min-width: 0; }
+.audio-deck .ad-chip-icon,
+.audio-deck .ad-chip-x { display: inline-flex; flex: 0 0 auto; }
+.audio-deck .ad-chip-icon svg,
+.audio-deck .ad-chip-x svg { width: 12px; height: 12px; }
+.audio-deck .ad-chip-x { margin-left: 2px; border-radius: 50%; }
+.audio-deck .ad-chip-x:hover { background: rgba(0, 0, 0, 0.25); }
+
+/* ------------------------------------------------------------------ */
+/* Category: three of equal height, one below the other                */
+/* ------------------------------------------------------------------ */
+
+.audio-deck .ad-group {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 4px;
+  border-top: 2px solid var(--ad-color);
+}
+
+/* Header: icon, name, number of elements, mute, volume, stop, remove all */
+.audio-deck .ad-group-title {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: var(--font-semibold);
+  font-size: var(--font-ui-small);
+}
+.audio-deck .ad-group-icon { display: inline-flex; color: var(--ad-color); }
+.audio-deck .ad-group-icon svg { width: 14px; height: 14px; }
+/* the slider fills all space between speaker and stop button */
+.audio-deck .ad-group-title .ad-slider { flex: 1 1 auto; min-width: 40px; }
+.audio-deck .ad-badge {
+  font-size: 0.75em;
+  min-width: 1.5em;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--ad-color);
+  color: var(--ad-on-color);
+  text-align: center;
+}
+.audio-deck .ad-badge:empty { display: none; }
+
+/* Controls: switch playlist/folders, dropdown or playlist name, filter */
+.audio-deck .ad-controls { flex: 0 0 auto; display: flex; gap: 4px; }
+.audio-deck .ad-source-switch { flex: 0 0 auto; color: var(--ad-color); }
+.audio-deck .ad-folder {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  font-size: var(--font-ui-smaller);
+}
+.audio-deck .ad-filter {
+  width: 32%;
+  min-width: 60px;
+  height: auto;
+  padding: 2px 6px;
+  font-size: var(--font-ui-smaller);
+}
+.audio-deck .ad-pl-label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 1px solid var(--ad-color);
+  border-radius: var(--radius-s);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-semibold);
+}
+.audio-deck .ad-pl-label-icon { display: inline-flex; flex: 0 0 auto; color: var(--ad-color); }
+.audio-deck .ad-pl-label-icon svg { width: 13px; height: 13px; }
+.audio-deck .ad-pl-label-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+.audio-deck .ad-pl-label-x {
+  display: inline-flex;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.audio-deck .ad-pl-label-x:hover { color: var(--text-normal); background: var(--background-modifier-hover); }
+.audio-deck .ad-pl-label-x svg { width: 13px; height: 13px; }
+
+/* ------------------------------------------------------------------ */
+/* Selection tiles                                                     */
+/* ------------------------------------------------------------------ */
+
+.audio-deck .ad-tiles {
+  flex: 1 1 0;
+  /* the selection never gets smaller than about two rows of tiles */
+  min-height: 64px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--ad-tile-min), 1fr));
+  gap: 4px;
+  overflow-y: auto;
+  align-content: start;
+}
+.audio-deck .ad-tile {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 3px 6px;
+  border: 1px solid var(--background-modifier-border);
+  border-left: 3px solid var(--ad-color);
+  border-radius: var(--radius-s);
+  background: var(--background-secondary);
+  font-size: var(--font-ui-smaller);
+  line-height: 1.15;
+  cursor: pointer;
+  user-select: none;
+  overflow: hidden;
+}
+.audio-deck .ad-tile-name {
+  /* At most three lines (line-height 1.15); longer names are shortened at the front by the code.
+     A grid row takes the height of its tallest tile, the other tiles of the row stretch to it. */
+  display: block;
+  width: 100%;
+  max-height: 3.45em;
+  overflow: hidden;
+  word-break: break-word;
+}
+.audio-deck .ad-tile:hover { background: var(--background-modifier-hover); }
+.audio-deck .ad-tile:active { transform: scale(0.97); }
+/* Playing / paused: tinted background instead of bold text, so the width (and the shortening) stays the same */
+.audio-deck .ad-tile.is-active {
+  border-color: var(--ad-color);
+  background: color-mix(in srgb, var(--ad-color) 28%, var(--background-secondary));
+}
+.audio-deck .ad-tile.is-active:hover { background: color-mix(in srgb, var(--ad-color) 38%, var(--background-secondary)); }
+.audio-deck .ad-tile.is-paused {
+  border-color: var(--ad-color);
+  border-style: dashed;
+  border-left-style: solid;
+  background: color-mix(in srgb, var(--ad-color) 12%, var(--background-secondary));
+}
+/* Playlist entries that were not found */
+.audio-deck .ad-tile.is-missing {
+  cursor: default;
+  opacity: 0.6;
+  border-left-color: var(--text-error);
+  color: var(--text-error);
+  text-decoration: line-through;
+}
+
+/* ------------------------------------------------------------------ */
+/* Active list                                                         */
+/* ------------------------------------------------------------------ */
+
+/* Header with the switches */
+.audio-deck .ad-active-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 4px;
+  border-top: 1px solid var(--background-modifier-border);
+}
+.audio-deck .ad-active-label {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.audio-deck .ad-pills { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 3px; margin-left: auto; }
+.audio-deck .ad-pill {
+  height: auto;
+  padding: 1px 7px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  font-size: 0.72em;
+  font-weight: 600;
+}
+.audio-deck .ad-pill.is-on {
+  border-color: var(--ad-color);
+  background: var(--ad-color);
+  color: var(--ad-on-color);
+}
+.audio-deck .ad-pill.is-disabled { opacity: 0.4; }
+
+/* The list grows with its content: empty = one small line; with elements at least one and
+   at most two rows (or 45 % of the category), then it scrolls. */
+.audio-deck .ad-active {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: min(45%, calc(var(--ad-active-h) * 2 + 6px));
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--ad-tile-min) * 1.6), 1fr));
+  gap: 4px;
+  align-content: start;
+}
+.audio-deck .ad-active.has-items {
+  grid-auto-rows: var(--ad-active-h);
+  min-height: calc(var(--ad-active-h) + 2px);
+}
+.audio-deck .ad-active > .ad-empty { grid-column: 1 / -1; align-self: center; }
+
+/* An element: name + buttons, progress bar, volume */
+.audio-deck .ad-active-tile {
+  box-sizing: border-box;
+  height: var(--ad-active-h);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 3px 6px 4px;
+  border: 1px solid var(--ad-color);
+  border-radius: var(--radius-s);
+  background: var(--background-primary-alt);
+}
+.audio-deck .ad-active-tile.is-paused { border-style: dashed; }
+.audio-deck .ad-active-tile.is-paused .ad-at-name,
+.audio-deck .ad-active-tile.is-paused .ad-track { opacity: 0.6; }
+.audio-deck .ad-at-top { display: flex; align-items: center; }
+.audio-deck .ad-at-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-semibold);
+}
+
+/* Progress bar, also used for seeking */
+.audio-deck .ad-track {
+  position: relative;
+  height: 16px;
+  border-radius: var(--radius-s);
+  background: var(--background-modifier-border);
+  cursor: pointer;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+.audio-deck .ad-track-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--ad-progress, 0%);
+  background: var(--ad-color);
+  opacity: 0.55;
+}
+.audio-deck .ad-track:hover .ad-track-fill,
+.audio-deck .ad-track.is-dragging .ad-track-fill { opacity: 0.8; }
+.audio-deck .ad-track-time {
+  position: relative;
+  text-align: center;
+  font-size: 0.7em;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-normal);
+  pointer-events: none;
+}
+
+/* Volume row */
+.audio-deck .ad-at-vol { display: flex; align-items: center; gap: 4px; }
+.audio-deck .ad-vol-pct {
+  min-width: 3.2em;
+  text-align: right;
+  font-size: 0.7em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+/* ------------------------------------------------------------------ */
+/* Playlist card of a code block in a note                             */
+/* ------------------------------------------------------------------ */
+
+.ad-pl-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  background: var(--background-secondary);
+}
+.ad-pl-card.is-loaded { border-color: var(--interactive-accent); box-shadow: inset 3px 0 0 var(--interactive-accent); }
+.ad-pl-head { display: flex; align-items: center; gap: 6px; }
+.ad-pl-head-icon { display: inline-flex; color: var(--interactive-accent); }
+.ad-pl-head-name { flex: 1; font-weight: var(--font-bold); }
+.ad-pl-cat { display: flex; flex-direction: column; gap: 3px; }
+.ad-pl-cat-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--font-ui-small);
+  font-weight: var(--font-semibold);
+}
+.ad-pl-cat-label .ad-group-icon { display: inline-flex; color: var(--ad-color); }
+.ad-pl-cat-label .ad-group-icon svg { width: 14px; height: 14px; }
+.ad-pl-modes { font-weight: normal; font-size: var(--font-ui-smaller); color: var(--text-muted); }
+.ad-pl-entries { display: flex; flex-wrap: wrap; gap: 4px; }
+.ad-pl-entry {
+  padding: 1px 7px;
+  border: 1px solid var(--background-modifier-border);
+  border-left: 3px solid var(--ad-color);
+  border-radius: var(--radius-s);
+  background: var(--background-primary);
+  font-size: var(--font-ui-smaller);
+  cursor: pointer;
+}
+.ad-pl-entry:hover { background: var(--background-modifier-hover); }
+.ad-pl-entry.is-missing {
+  border-left-color: var(--text-error);
+  color: var(--text-error);
+  text-decoration: line-through;
+  cursor: default;
+}
+.ad-pl-problem { font-size: var(--font-ui-smaller); color: var(--text-warning); }
+
+/* ------------------------------------------------------------------ */
+/* Settings                                                            */
+/* ------------------------------------------------------------------ */
+
+.ad-setting-path { width: 260px; }
