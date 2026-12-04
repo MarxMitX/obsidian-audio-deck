@@ -1,9 +1,9 @@
 # Audio Deck
 
 A sidebar soundboard for [Obsidian](https://obsidian.md), made for game masters of tabletop role-playing games.
-Audio Deck plays **music**, **ambiance** and **sound effects** from the audio files in your vault – with fades,
-loops, playlists and sound buttons written into your session notes, and a compact panel that stays out of the way
-while you run the game.
+Audio Deck plays **music**, **ambiance** and **sound effects** from the audio files in your vault – sorted in
+folders as deep as you like, with fades, loops, playlists and sound buttons written into your session notes, and a
+compact panel that stays out of the way while you run the game.
 
 ![Audio Deck next to a session note with sound buttons and playlists](docs/images/overview.png)
 
@@ -30,7 +30,9 @@ while you run the game.
 
 - **Three categories at the same time**: the sidebar is split into *Music*, *Ambiance* and *SFX*, each with its own
   root folder, volume and behaviour.
-- **Browse by folder**: every folder with audio files appears in a dropdown, nested folders too (`Places/Forest`).
+- **Folders at any depth**: sort your sounds the way you think – `Places/Forest/Night/Wolves` is as easy to reach as
+  `Battle`. Every folder with audio files becomes an entry of the dropdown, on any level
+  (see [Folders at any depth](#folders-at-any-depth)).
 - **Active lists** with play/pause, seek bar, per-sound volume and mute.
 - **Switches per category**: *Auto-play*, *Auto-remove*, *Exclusive*, *Loop*, *Continue*.
 - **Fades** when starting, stopping, pausing and switching.
@@ -66,9 +68,10 @@ URL of this repository.
    ```
    Audio/
    ├── Music/      Battle/, Tavern/, Travel/, …
-   ├── Ambiance/   Rain/, Forest/, City/, …
-   └── SFX/        Weapons/, Magic/, Creatures/, …
+   ├── Ambiance/   Weather/Rain/, Places/Forest/Night/, City/Market/, …
+   └── SFX/        Weapons/Swords/, Magic/Fire/, Creatures/Goblins/, …
    ```
+   Folders can be nested as deep as you like – each one with audio files becomes an entry of the dropdown.
 2. Open *Settings → Audio Deck* and set the **root folder** of each category
    (`Audio/Music`, `Audio/Ambiance`, `Audio/SFX`). Typing shows matching folders.
 3. Open the panel with the **♪ icon** in the left ribbon or the command **Audio Deck: Open panel**.
@@ -101,6 +104,38 @@ URL of this repository.
 - The **filter box** narrows the tiles down by name and subfolder, e.g. `rain` or `night`.
 - Each category remembers its folder.
 
+### Folders at any depth
+
+The root folder of a category is not limited to one level of subfolders: sort your sounds into as many levels as
+your collection needs. Every folder that contains audio files – on any level – becomes its own entry of the
+dropdown, named by its path below the root folder:
+
+```
+Audio/Ambiance/                    Dropdown
+├── Places/
+│   ├── Forest/                    Places/Forest              · 3
+│   │   ├── Birds.mp3
+│   │   ├── Wind.mp3
+│   │   ├── Stream.mp3
+│   │   └── Night/                 Places/Forest/Night        · 2
+│   │       ├── Owls.mp3
+│   │       └── Wolves Distant.mp3
+│   └── Dungeon/
+│       └── Cave/                  Places/Dungeon/Cave        · 1
+│           └── Dripping Cave.mp3
+└── Weather/
+    └── Rain/                      Weather/Rain               · 2
+        ├── Rain Light.mp3
+        └── Rain Heavy.mp3
+```
+
+- A folder shows the files directly in it; its subfolders are entries of their own. Folders that only hold other
+  folders (`Places`, `Weather`) do not clutter the list.
+- The folders only sort your sounds. How a sound plays is decided by its category and its switches, not by the
+  folder, so you can sort by place, mood, scene or anything else.
+- To search across all levels, choose `(all)` and type into the filter box: it matches the folder path too, so
+  `forest` finds everything below `Places/Forest`, and `night` the night sounds of every place.
+- In a [playlist](#playlists), a folder entry adds all audio files below it, including its subfolders.
 ### Tiles
 
 | Action | Result |
@@ -368,7 +403,8 @@ All commands can be bound to hotkeys under *Settings → Hotkeys* (search for �
 ## Tips for organising your audio files
 
 - **One folder per mood or place**: the dropdown is your main navigation, so folders like `Battle`, `Tavern`,
-  `Forest at night` work better than one big folder.
+  `Forest at night` work better than one big folder. Group them as deep as it helps (`Places/Forest/Night`); the
+  filter finds them by any part of the path.
 - **Short, specific file names**: names are shortened at the front, so put the distinctive part at the end or keep
   names short (`Wolves Distant`, `Rain Heavy`).
 - **Loops**: ambiance files that are meant to loop should be cut seamlessly. Files up to the size set in
