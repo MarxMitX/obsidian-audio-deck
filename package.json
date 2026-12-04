@@ -1,7 +1,7 @@
 {
   "name": "obsidian-audio-deck",
   "version": "1.1.0",
-  "description": "Play music, ambiance and sound effects from your vault in a sidebar soundboard for game masters, with playlists, fades and loops.",
+  "description": "Play music, ambiance and sound effects from your vault in a sidebar soundboard for game masters, with playlists, fades, loops and sound buttons in your notes.",
   "main": "main.js",
   "private": true,
   "scripts": {
@@ -12,6 +12,7 @@
     "test": "node scripts/test.mjs",
     "demo-vault": "node scripts/demo-vault.mjs",
     "screenshots": "node scripts/screenshots.mjs",
+    "check-buttons": "node scripts/check-buttons.mjs",
     "deploy": "npm run build && node scripts/deploy.mjs",
     "version": "node scripts/version-bump.mjs && git add manifest.json versions.json"
   },
@@ -25,6 +26,10 @@
   "author": "MarxMitX",
   "license": "MIT",
   "devDependencies": {
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.43.13",
+    "@lezer/common": "^1.5.7",
     "@types/node": "^22.0.0",
     "esbuild": "^0.28.0",
     "eslint": "^9.39.5",

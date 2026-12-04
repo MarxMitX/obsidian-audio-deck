@@ -62,7 +62,12 @@ const en = {
   notFound: (raw: string) => `Not found: ${raw}`,
   unknownLine: (line: string) => `Unknown line: ${line}`,
   emptyPlaylist: 'This playlist has no entries.',
-  entryTip: 'Click: like a tile in the Audio Deck panel',
+
+  // Buttons in notes
+  noButtons: 'This block has no entries.',
+  unknownCategory: (c: string) => `Unknown category “${c}” – use Music, Ambiance or SFX (or none for SFX).`,
+  noSoundFile: 'This sound link names no file.',
+  protocolUsage: 'Audio Deck: name a file, e.g. obsidian://audio-deck?sfx=Door.ogg',
 
   // Settings
   groupDesc: {

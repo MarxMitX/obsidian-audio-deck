@@ -2,142 +2,19 @@
 //
 //   npm run build && npm run screenshots
 //
-// Rebuilds `.demo-vault/` (scripts/demo-vault.mjs), starts Obsidian with a separate profile in
-// `.demo-profile/` (so your own Obsidian and vaults are untouched) and the Chrome DevTools
-// protocol enabled, sets up each scene through the DOM and the plugin, and saves the images to
+// Rebuilds `.demo-vault/` (scripts/demo-vault.mjs), starts Obsidian with a separate profile
+// (scripts/obsidian-demo.mjs), sets up each scene through the DOM and the plugin, and saves the images to
 // `docs/images/`. All demo audio files are silent.
-//
-// Obsidian command: OBSIDIAN_CMD (default: the Flathub package `flatpak run md.obsidian.Obsidian`).
-import { spawn } from 'node:child_process';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
-import http from 'node:http';
-import path from 'node:path';
+import { mkdir } from 'node:fs/promises';
 import process from 'node:process';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { fileURLToPath } from 'node:url';
-import { buildDemoVault, DEMO_VAULT } from './demo-vault.mjs';
+import { buildDemoVault } from './demo-vault.mjs';
+import {
+  HEIGHT, openNote, OUT, PLUGIN, setupDemo, setViewport, startObsidian, stopObsidian, until, WIDTH,
+} from './obsidian-demo.mjs';
 
-const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const PROFILE = path.join(projectRoot, '.demo-profile');
-const OUT = path.join(projectRoot, 'docs', 'images');
-const PORT = 9333;
-const WIDTH = 1400;
-const HEIGHT = 1150;
-const SCALE = 2;
-const NOTE = 'Sessions/Session 12.md';
-
-/* --- Chrome DevTools protocol ------------------------------------------ */
-
-class Cdp {
-  static async connect(url) {
-    const cdp = new Cdp(new WebSocket(url));
-    await new Promise((resolve, reject) => {
-      cdp.ws.onopen = resolve;
-      cdp.ws.onerror = reject;
-    });
-    return cdp;
-  }
-
-  constructor(ws) {
-    this.ws = ws;
-    this.id = 0;
-    this.pending = new Map();
-    ws.onmessage = (ev) => {
-      const msg = JSON.parse(ev.data);
-      const p = this.pending.get(msg.id);
-      if (!p) return;
-      this.pending.delete(msg.id);
-      if (msg.error) p.reject(new Error(msg.error.message));
-      else p.resolve(msg.result);
-    };
-  }
-
-  send(method, params = {}) {
-    const id = ++this.id;
-    this.ws.send(JSON.stringify({ id, method, params }));
-    return new Promise((resolve, reject) => this.pending.set(id, { resolve, reject }));
-  }
-
-  /** Evaluates an expression (may be async) in the page and returns its value. */
-  async eval(expression) {
-    const r = await this.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
-    if (r.exceptionDetails) throw new Error(`${r.exceptionDetails.text}: ${r.exceptionDetails.exception?.description}`);
-    return r.result.value;
-  }
-
-  /** Saves a PNG of the viewport or of the bounding box of the elements matching the selector. */
-  async shot(name, selector = null, pad = 0) {
-    let clip;
-    if (selector) {
-      const box = await this.eval(`(() => {
-        const rs = [...document.querySelectorAll(${JSON.stringify(selector)})].map((e) => e.getBoundingClientRect());
-        if (!rs.length) return null;
-        const x = Math.min(...rs.map((r) => r.left)), y = Math.min(...rs.map((r) => r.top));
-        return { x, y, w: Math.max(...rs.map((r) => r.right)) - x, h: Math.max(...rs.map((r) => r.bottom)) - y };
-      })()`);
-      if (!box) throw new Error(`Nothing matches ${selector}`);
-      const x = Math.max(0, box.x - pad);
-      const y = Math.max(0, box.y - pad);
-      clip = { x, y, width: Math.min(WIDTH - x, box.w + 2 * pad), height: Math.min(HEIGHT - y, box.h + 2 * pad), scale: 1 };
-    }
-    const r = await this.send('Page.captureScreenshot', { format: 'png', ...(clip ? { clip } : {}) });
-    await writeFile(path.join(OUT, name), Buffer.from(r.data, 'base64'));
-    console.log(`Saved docs/images/${name}`);
-  }
-}
-
-/* --- Obsidian ---------------------------------------------------------- */
-
-/** GET request with node:http (plain Node script; fetch is banned by the Obsidian lint rules). */
-function getJson(url) {
-  return new Promise((resolve, reject) => {
-    http.get(url, (res) => {
-      let body = '';
-      res.on('data', (chunk) => (body += chunk));
-      res.on('end', () => {
-        try {
-          resolve(JSON.parse(body));
-        } catch (e) {
-          reject(e);
-        }
-      });
-    }).on('error', reject);
-  });
-}
-
-async function startObsidian() {
-  await rm(PROFILE, { recursive: true, force: true });
-  await mkdir(PROFILE, { recursive: true });
-  const vaults = { demovault000000: { path: DEMO_VAULT, ts: Date.now(), open: true } };
-  await writeFile(path.join(PROFILE, 'obsidian.json'), JSON.stringify({ vaults }));
-  const cmd = (process.env.OBSIDIAN_CMD ?? 'flatpak run md.obsidian.Obsidian').split(' ');
-  const child = spawn(cmd[0], [...cmd.slice(1), `--user-data-dir=${PROFILE}`, `--remote-debugging-port=${PORT}`], {
-    stdio: 'ignore',
-  });
-  for (let i = 0; i < 60; i++) {
-    await sleep(500);
-    try {
-      const pages = await getJson(`http://127.0.0.1:${PORT}/json/list`);
-      const page = pages.find((p) => p.type === 'page' && p.url.startsWith('app://'));
-      if (page) return { child, cdp: await Cdp.connect(page.webSocketDebuggerUrl) };
-    } catch {
-      // not ready yet
-    }
-  }
-  child.kill();
-  throw new Error('Obsidian did not start with the DevTools protocol');
-}
-
-/** Waits until the expression is truthy. */
-async function until(cdp, expression, what) {
-  for (let i = 0; i < 100; i++) {
-    if (await cdp.eval(expression).catch(() => false)) return;
-    await sleep(200);
-  }
-  throw new Error(`Timeout: ${what}`);
-}
-
-const PLUGIN = `app.plugins.plugins['audio-deck']`;
+/** The overview is the first image people see: a wide panel and a narrower note, little empty space. */
+const OVERVIEW = { width: 1180, height: 800, panel: 540 };
 
 /** Clicks the selection tile with the given name in a category. */
 const clickTile = (g, name) => `(() => {
@@ -145,6 +22,16 @@ const clickTile = (g, name) => `(() => {
     .find((e) => e.querySelector('.ad-tile-name')?.dataset.full === ${JSON.stringify(name)});
   if (!t) throw new Error('No tile ${name}');
   t.click();
+})()`;
+
+const BUTTONS_NOTE = 'Sessions/Session 13.md';
+
+/** Clicks the first sound button with the given text in the active note. */
+const clickButton = (name) => `(() => {
+  const b = [...document.querySelectorAll('.workspace-leaf.mod-active .ad-sound-btn')]
+    .find((e) => e.textContent === ${JSON.stringify(name)});
+  if (!b) throw new Error('No button ${name}');
+  b.click();
 })()`;
 
 /** Puts numbered badges (① …) at the given parts of the panel, for the overview image. */
@@ -173,37 +60,6 @@ const addMarkers = `(() => {
   }
 })()`;
 
-async function setup(cdp) {
-  await cdp.send('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: HEIGHT, deviceScaleFactor: SCALE, mobile: false });
-  // English UI, regardless of the system language
-  if ((await cdp.eval(`localStorage.getItem('language')`)) !== 'en') {
-    await cdp.eval(`localStorage.setItem('language', 'en')`);
-    await cdp.eval(`location.reload()`).catch(() => undefined);
-    await sleep(3000);
-  }
-  await until(cdp, `!!window.app?.workspace?.layoutReady`, 'workspace');
-  await cdp.eval(`app.plugins.setEnable(true)`);
-  await cdp.eval(`app.plugins.enablePluginAndSave('audio-deck')`);
-  await until(cdp, `!!${PLUGIN}`, 'plugin');
-  await cdp.eval(`(async () => {
-    document.querySelector('.modal-close-button')?.click();
-    app.setTheme?.('obsidian');
-    app.workspace.leftSplit.collapse();
-    await app.workspace.getLeaf(false).openFile(app.vault.getAbstractFileByPath(${JSON.stringify(NOTE)}));
-    await ${PLUGIN}.activateView();
-    app.workspace.rightSplit.expand();
-    app.workspace.rightSplit.setSize?.(400);
-  })()`);
-  await until(cdp, `!!document.querySelector('.ad-pl-card button')`, 'playlist card');
-  // First start of the vault: trust its author (the plugin is already enabled)
-  await until(cdp, `!!document.querySelector('.mod-trust-folder button')`, 'trust dialog');
-  await cdp.eval(`[...document.querySelectorAll('.mod-trust-folder button')].find((b) => /trust/i.test(b.textContent)).click()`);
-  await sleep(500);
-  await cdp.eval(`document.querySelector('.modal-close-button')?.click()`);
-  // Keep the status bar out of the panel images
-  await cdp.eval(`document.head.createEl('style', { text: '.status-bar { display: none !important; }' })`);
-}
-
 async function scenes(cdp) {
   // Load the playlist from its card, then build a scene in each category
   await cdp.eval(`document.querySelector('.ad-pl-card button').click()`);
@@ -229,7 +85,18 @@ async function scenes(cdp) {
   await sleep(3500); // fades
   await cdp.eval(`document.activeElement?.blur()`);
 
+  // the other images keep the panel width of the start
+  const panelWidth = await cdp.eval(`document.querySelector('.mod-right-split').getBoundingClientRect().width`);
+  await setViewport(cdp, OVERVIEW.width, OVERVIEW.height, OVERVIEW.panel);
+  // Two overlapping effects (Auto-play, Auto-remove: they disappear after a few seconds)
+  await cdp.eval(clickTile('sfx', 'Sword Clash'));
+  await cdp.eval(clickTile('sfx', 'Goblin Laugh'));
+  await until(cdp, `${PLUGIN}.engine.active('sfx').length === 2 && ${PLUGIN}.engine.active('sfx').every((s) => !s.loading)`, 'sfx');
+  await sleep(1800);
+  await cdp.eval(`document.activeElement?.blur()`);
   await cdp.shot('overview.png');
+  await cdp.eval(`${PLUGIN}.clearGroup('sfx')`);
+  await setViewport(cdp, WIDTH, HEIGHT, panelWidth);
   await cdp.shot('playlist-card.png', '.markdown-reading-view .ad-pl-card, .markdown-source-view .ad-pl-card', 12)
     .catch(() => cdp.shot('playlist-card.png', '.ad-pl-card', 12));
   await cdp.eval(addMarkers);
@@ -243,18 +110,31 @@ async function scenes(cdp) {
   await cdp.shot('simple-mode.png', '.audio-deck', 6);
   await cdp.eval(`${PLUGIN}.setSimpleMode(false)`);
 
+  // Sound buttons in a note: one ambiance sound playing, one paused
+  await cdp.eval(`${PLUGIN}.clearAll()`);
+  await openNote(cdp, BUTTONS_NOTE, 'preview');
+  await until(cdp, `document.querySelectorAll('.markdown-reading-view .ad-sound-btn').length >= 10`, 'sound buttons');
+  await cdp.eval(clickButton('Dripping Cave'));
+  await cdp.eval(clickButton('Dragon Attack'));
+  await until(cdp, `(() => {
+    const sounds = [...${PLUGIN}.engine.active('ambiance'), ...${PLUGIN}.engine.active('music')];
+    return sounds.length === 2 && sounds.every((s) => !s.loading);
+  })()`, 'button sounds');
+  await cdp.eval(clickButton('Dripping Cave'));
+  await sleep(2500); // fade
+  await cdp.eval(`document.activeElement?.blur()`);
+  const content = ['h1', 'p', '.callout', 'table', '.block-language-audio-deck-buttons']
+    .map((sel) => `.workspace-leaf.mod-active .markdown-reading-view ${sel}`).join(', ');
+  await cdp.shot('buttons.png', content, 12);
 }
 
 await buildDemoVault();
 await mkdir(OUT, { recursive: true });
 const { child, cdp } = await startObsidian();
 try {
-  await setup(cdp);
+  await setupDemo(cdp);
   await scenes(cdp);
 } finally {
-  await cdp.eval(`${PLUGIN}?.clearAll()`).catch(() => undefined);
-  await cdp.eval(`window.close()`).catch(() => undefined);
-  await sleep(500);
-  child.kill();
+  await stopObsidian(child, cdp);
 }
 process.exit(0);

@@ -3,7 +3,7 @@ import { ALL, GROUPS, ICON, LABEL, MODE_KEYS, PLUGIN_ICON, ROOT, VIEW_TYPE } fro
 import { T } from './i18n';
 import type AudioDeckPlugin from './main';
 import type { AudioDeckSettings, Group, ModeKey, SourceMode } from './types';
-import { clamp01, displayName, fmtTime, noteName, percent } from './utils';
+import { clamp01, displayName, fmtTime, noteName, percent, showPlayState } from './utils';
 import type { Sound } from './sound';
 
 /** Speaker button with its state. */
@@ -320,11 +320,7 @@ export class AudioDeckView extends ItemView {
   /* --- Selection tiles ------------------------------------------------- */
 
   private tileTooltip(g: Group, f: TFile, rel: string): string {
-    const m = this.plugin.mode(g);
-    if (this.plugin.engine.find(g, f.path) && !m.removeOnEnd) return `${rel}\n${T.hintToggle}`;
-    const click = m.startOnAdd ? T.hintAddPlay : T.hintAddPaused;
-    const middle = m.startOnAdd ? T.hintAddPaused : T.hintAddPlay;
-    return `${rel}\n${T.tileHint(click, middle)}`;
+    return `${rel}\n${this.plugin.triggerHint(g, f.path)}`;
   }
 
   private renderTiles(sec: Section): void {
@@ -368,14 +364,9 @@ export class AudioDeckView extends ItemView {
   }
 
   private updateTileStates(sec: Section): void {
-    const sounds = this.plugin.engine.active(sec.g);
-    const playing = new Set(sounds.filter((sound) => !sound.paused).map((sound) => sound.path));
-    const listed = new Set(sounds.map((sound) => sound.path));
     for (const [path, tiles] of sec.tileMap) {
-      for (const t of tiles) {
-        t.toggleClass('is-active', playing.has(path));
-        t.toggleClass('is-paused', !playing.has(path) && listed.has(path));
-      }
+      const state = this.plugin.engine.playState(sec.g, path);
+      for (const t of tiles) showPlayState(t, state);
     }
   }
 

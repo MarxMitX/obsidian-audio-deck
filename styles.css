@@ -1,5 +1,6 @@
 /*
- * Audio Deck – styles of the sidebar panel (.audio-deck) and the playlist cards in notes (.ad-pl-card).
+ * Audio Deck – styles of the sidebar panel (.audio-deck), the playlist cards in notes (.ad-pl-card) and the sound
+ * buttons in notes (.ad-sound-btn, .ad-btn-block).
  *
  * Variables set from code:
  *   --ad-tile-min      minimum tile width (setting)
@@ -17,19 +18,48 @@
   --ad-on-color: #1a1a1a;
 }
 .audio-deck [data-group="music"],
-.ad-pl-card [data-group="music"] { --ad-color: var(--color-purple); }
+.ad-pl-card [data-group="music"],
+.ad-sound-btn[data-group="music"] { --ad-color: var(--color-purple); }
 .audio-deck [data-group="ambiance"],
-.ad-pl-card [data-group="ambiance"] { --ad-color: var(--color-green); }
+.ad-pl-card [data-group="ambiance"],
+.ad-sound-btn[data-group="ambiance"] { --ad-color: var(--color-green); }
 .audio-deck [data-group="sfx"],
-.ad-pl-card [data-group="sfx"] { --ad-color: var(--color-orange); }
+.ad-pl-card [data-group="sfx"],
+.ad-sound-btn[data-group="sfx"] { --ad-color: var(--color-orange); }
 
 .audio-deck .ad-empty,
-.ad-pl-card .ad-empty {
+.ad-pl-card .ad-empty,
+.ad-btn-block .ad-empty {
   color: var(--text-faint);
   font-size: var(--font-ui-smaller);
   font-style: italic;
   padding: 2px 0;
 }
+
+/* Tiles and sound buttons (also the entries of playlist cards): base background, and the play state of their
+   file (tinted while it plays, dashed while it is paused) */
+.audio-deck .ad-tile,
+button.ad-sound-btn { --ad-base: var(--background-secondary); }
+.ad-pl-card button.ad-sound-btn { --ad-base: var(--background-primary); }
+.audio-deck .ad-tile.is-active,
+button.ad-sound-btn.is-active {
+  border-color: var(--ad-color);
+  background: color-mix(in srgb, var(--ad-color) 28%, var(--ad-base));
+}
+.audio-deck .ad-tile.is-paused,
+button.ad-sound-btn.is-paused {
+  border-color: var(--ad-color);
+  border-style: dashed;
+  border-left-style: solid;
+  background: color-mix(in srgb, var(--ad-color) 12%, var(--ad-base));
+}
+.audio-deck .ad-tile.is-active:hover,
+button.ad-sound-btn.is-active:hover { background: color-mix(in srgb, var(--ad-color) 38%, var(--ad-base)); }
+.audio-deck .ad-tile.is-paused:hover,
+button.ad-sound-btn.is-paused:hover { background: color-mix(in srgb, var(--ad-color) 20%, var(--ad-base)); }
+
+/* Lines of a playlist or button block that were not understood */
+.ad-problem { font-size: var(--font-ui-smaller); color: var(--text-warning); }
 
 /* ------------------------------------------------------------------ */
 /* Panel                                                               */
@@ -199,7 +229,7 @@
   border: 1px solid var(--background-modifier-border);
   border-left: 3px solid var(--ad-color);
   border-radius: var(--radius-s);
-  background: var(--background-secondary);
+  background: var(--ad-base);
   font-size: var(--font-ui-smaller);
   line-height: 1.15;
   cursor: pointer;
@@ -217,18 +247,7 @@
 }
 .audio-deck .ad-tile:hover { background: var(--background-modifier-hover); }
 .audio-deck .ad-tile:active { transform: scale(0.97); }
-/* Playing / paused: tinted background instead of bold text, so the width (and the shortening) stays the same */
-.audio-deck .ad-tile.is-active {
-  border-color: var(--ad-color);
-  background: color-mix(in srgb, var(--ad-color) 28%, var(--background-secondary));
-}
-.audio-deck .ad-tile.is-active:hover { background: color-mix(in srgb, var(--ad-color) 38%, var(--background-secondary)); }
-.audio-deck .ad-tile.is-paused {
-  border-color: var(--ad-color);
-  border-style: dashed;
-  border-left-style: solid;
-  background: color-mix(in srgb, var(--ad-color) 12%, var(--background-secondary));
-}
+/* Playing / paused: see “Shared”; tinted instead of bold, so the width (and the shortening) stays the same */
 /* Playlist entries that were not found */
 .audio-deck .ad-tile.is-missing {
   cursor: default;
@@ -391,21 +410,73 @@
 .ad-pl-cat-label .ad-group-icon svg { width: 14px; height: 14px; }
 .ad-pl-modes { font-weight: normal; font-size: var(--font-ui-smaller); color: var(--text-muted); }
 .ad-pl-entries { display: flex; flex-wrap: wrap; gap: 4px; }
-.ad-pl-entry {
-  padding: 1px 7px;
+/* The entries are sound buttons (see below), more compact and without icon: the row names the category */
+.ad-pl-entries button.ad-sound-btn { margin: 0; padding: 1px 7px; font-size: var(--font-ui-smaller); }
+.ad-pl-entries .ad-sound-btn-icon { display: none; }
+
+/* ------------------------------------------------------------------ */
+/* Sound buttons in notes (sound links, audio-deck-buttons blocks)     */
+/* ------------------------------------------------------------------ */
+
+/* Inline in the text: as compact as a tag, coloured like the tiles of its category */
+button.ad-sound-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: auto;
+  max-width: 100%;
+  margin: 0 1px;
+  padding: 1px 8px 1px 6px;
   border: 1px solid var(--background-modifier-border);
-  border-left: 3px solid var(--ad-color);
+  border-left: 3px solid var(--ad-color, var(--background-modifier-border));
   border-radius: var(--radius-s);
-  background: var(--background-primary);
-  font-size: var(--font-ui-smaller);
+  background: var(--ad-base);
+  box-shadow: none;
+  color: var(--text-normal);
+  font-size: var(--font-ui-small);
+  font-weight: normal;
+  line-height: 1.4;
+  vertical-align: baseline;
+  white-space: normal;
+  text-align: left;
   cursor: pointer;
 }
-.ad-pl-entry:hover { background: var(--background-modifier-hover); }
-.ad-pl-entry.is-missing {
+button.ad-sound-btn:hover { background: var(--background-modifier-hover); }
+.ad-sound-btn-icon { display: inline-flex; flex: 0 0 auto; color: var(--ad-color); }
+.ad-sound-btn-icon svg { width: 13px; height: 13px; }
+.ad-sound-btn-name { overflow-wrap: anywhere; }
+.ad-sound-btn-img { display: none; }
+
+/* Image buttons: the image instead of the name, the category icon in its corner; without a size from the note
+   the image is as high as a few lines of text */
+button.ad-sound-btn.is-image {
+  position: relative;
+  padding: 3px;
+  vertical-align: bottom;
+}
+button.ad-sound-btn.is-image .ad-sound-btn-name { display: none; }
+button.ad-sound-btn.is-image .ad-sound-btn-img {
+  display: block;
+  max-width: 100%;
+  border-radius: var(--radius-s);
+  pointer-events: none;
+}
+button.ad-sound-btn.is-image .ad-sound-btn-img:not([width]):not([height]) { height: 64px; width: auto; }
+button.ad-sound-btn.is-image .ad-sound-btn-icon {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  padding: 2px;
+  border-radius: var(--radius-s);
+  background: var(--ad-base);
+}
+/* File not found, unknown category */
+button.ad-sound-btn.is-missing {
   border-left-color: var(--text-error);
   color: var(--text-error);
   text-decoration: line-through;
-  cursor: default;
+  opacity: 0.8;
 }
-.ad-pl-problem { font-size: var(--font-ui-smaller); color: var(--text-warning); }
 
+.ad-btn-block { display: flex; flex-wrap: wrap; gap: 6px; }
+.ad-btn-block button.ad-sound-btn { margin: 0; padding: 3px 10px 3px 8px; }

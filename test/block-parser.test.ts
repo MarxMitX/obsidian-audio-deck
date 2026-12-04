@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { extractPlaylists, parsePlaylist } from '../src/playlist-parser';
+import { entryAlias, entryText, extractPlaylists, parseButtons, parsePlaylist } from '../src/block-parser';
 
 describe('parsePlaylist', () => {
   test('reads name, entries and switches per category', () => {
@@ -30,9 +30,17 @@ describe('parsePlaylist', () => {
     assert.deepEqual(pl.groups.sfx.entries, ['b.mp3']);
   });
 
+  test('entries before any category are SFX', () => {
+    const pl = parsePlaylist('Name: Quick\n- [[Door Creak.mp3]]\n- Fireball.mp3\nMusic:\n- a.mp3');
+    assert.equal(pl.name, 'Quick');
+    assert.deepEqual(pl.groups.sfx.entries, ['[[Door Creak.mp3]]', 'Fireball.mp3']);
+    assert.deepEqual(pl.groups.music.entries, ['a.mp3']);
+    assert.deepEqual(pl.problems, []);
+  });
+
   test('reports unknown switches and lines', () => {
-    const pl = parsePlaylist('- before any category\nMusic: Loop, Banana\nHello world\nConstructor:\n- x.mp3');
-    assert.deepEqual(pl.problems, ['- before any category', 'Banana', 'Hello world', 'Constructor:']);
+    const pl = parsePlaylist('Music: Loop, Banana\nHello world\nConstructor:\n- x.mp3');
+    assert.deepEqual(pl.problems, ['Banana', 'Hello world', 'Constructor:']);
     assert.deepEqual(pl.groups.music.modes, { loop: true });
     // “Constructor:” is no category, so the entry still belongs to Music
     assert.deepEqual(pl.groups.music.entries, ['x.mp3']);
@@ -69,5 +77,45 @@ describe('extractPlaylists', () => {
 
   test('ignores languages that only start with the playlist language', () => {
     assert.deepEqual(extractPlaylists('```audio-deck-playlistx\nMusic:\n```\n'), []);
+  });
+});
+
+describe('parseButtons', () => {
+  test('entries in order; before a category they are SFX', () => {
+    const parsed = parseButtons([
+      '- [[Door.ogg]]',
+      '  - Thunder.mp3',
+      '# a comment',
+      'Music:',
+      '  - [[Epic Fight.mp3|Fight!]]',
+      'Ambience:',
+      '- Audio/Ambiance/Rain.mp3',
+      'SFX:',
+      '- Bell.mp3',
+    ].join('\n'));
+    assert.deepEqual(parsed.entries, [
+      { group: 'sfx', entry: '[[Door.ogg]]' },
+      { group: 'sfx', entry: 'Thunder.mp3' },
+      { group: 'music', entry: '[[Epic Fight.mp3|Fight!]]' },
+      { group: 'ambiance', entry: 'Audio/Ambiance/Rain.mp3' },
+      { group: 'sfx', entry: 'Bell.mp3' },
+    ]);
+    assert.deepEqual(parsed.problems, []);
+  });
+
+  test('a name and switches do not belong into a button block', () => {
+    const parsed = parseButtons('Name: Quick\nMusic: Loop\n- a.mp3\nLoop: yes');
+    assert.deepEqual(parsed.problems, ['Name: Quick', 'Music: Loop', 'Loop: yes']);
+    assert.deepEqual(parsed.entries, [{ group: 'music', entry: 'a.mp3' }]);
+  });
+});
+
+describe('entries', () => {
+  test('alias and readable text', () => {
+    assert.equal(entryAlias('[[Epic Fight.mp3|Fight!]]'), 'Fight!');
+    assert.equal(entryAlias('[[Epic Fight.mp3]]'), null);
+    assert.equal(entryAlias('Epic Fight.mp3'), null);
+    assert.equal(entryText('[[Audio/Epic Fight.mp3|Fight!]]'), 'Audio/Epic Fight.mp3');
+    assert.equal(entryText('Epic Fight.mp3'), 'Epic Fight.mp3');
   });
 });

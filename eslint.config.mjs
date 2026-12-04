@@ -10,8 +10,8 @@ export default defineConfig([
     languageOptions: {
       parserOptions: {
         projectService: {
-          // Node scripts and configs that are not part of tsconfig.json
-          allowDefaultProject: ['eslint.config.mjs', 'esbuild.config.mjs', 'scripts/*.mjs'],
+          // Configs that are not part of a tsconfig.json (the scripts have scripts/tsconfig.json)
+          allowDefaultProject: ['eslint.config.mjs', 'esbuild.config.mjs'],
         },
         tsconfigRootDir: import.meta.dirname,
       },

@@ -3,6 +3,26 @@
 All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] – 2026-12-04
+
+### Added
+- Sound buttons in notes: links like `[Rain](audio-deck:ambiance:Rain.mp3)` become buttons in reading view and live
+  preview, also in callouts and tables; without a category they play as SFX.
+- Image buttons: a sound link with an image as label (`[![Goblin|60](Goblin.png)](audio-deck:Goblin Laugh.mp3)` or
+  `[![[Goblin.png|60]]](audio-deck:Goblin Laugh.mp3)`) shows the image.
+- `audio-deck-hidden:` links keep their look (text or image link) and play their sound when clicked.
+- `audio-deck-buttons` code blocks with a row of buttons, written like playlist entries.
+- `obsidian://audio-deck?ambiance=Rain.mp3` plays a sound from other plugins (e.g. Meta Bind buttons) and apps.
+- Buttons show whether their sound is playing or paused; the entries of playlist cards are such buttons now (with
+  middle-click and tooltip like the tiles).
+
+### Changed
+- Playlist entries without `[[ ]]` may be file names too, not only paths from the vault root.
+- Categories in playlists are optional: entries before the first category line are SFX (like in button blocks).
+- A click on a sound that is already in the list adds it once more only in SFX with Auto-remove (overlapping
+  effects); Music and Ambiance toggle play / pause also with Auto-remove, and Continue no longer adds a listed track
+  twice.
+
 ## [1.1.0] – 2026-12-04
 
 First public version. Requires Obsidian 1.13.0 or later.

@@ -1,18 +1,10 @@
-import {
-  type MarkdownPostProcessorContext,
-  MarkdownRenderChild,
-  normalizePath,
-  setIcon,
-  type TAbstractFile,
-  TFile,
-  TFolder,
-} from 'obsidian';
+import { type MarkdownPostProcessorContext, MarkdownRenderChild, setIcon, type TAbstractFile, TFile } from 'obsidian';
 import { GROUPS, ICON, LABEL, PLAYLIST_LANG } from './constants';
 import { T } from './i18n';
 import type AudioDeckPlugin from './main';
-import { extractPlaylists, parsePlaylist } from './playlist-parser';
+import { extractPlaylists, parsePlaylist } from './block-parser';
 import type { AudioDeckSettings, Group, LoadedPlaylist, ModeKey, Playlist, PlaylistGroup, PlaylistItem } from './types';
-import { displayName, noteName } from './utils';
+import { noteName } from './utils';
 
 /** A rendered code block card in a note. */
 interface CardEntry {
@@ -25,6 +17,8 @@ interface CardEntry {
   fill: (text: string) => void;
   /** update the Load button / loaded state */
   refresh: () => void;
+  /** sound buttons of the entries, released when the card is redrawn or removed */
+  buttons: HTMLElement[];
 }
 
 /**
@@ -94,7 +88,7 @@ export class PlaylistManager {
     for (const g of GROUPS) {
       const items: PlaylistItem[] = [];
       for (const raw of parsed.groups[g].entries) {
-        const files = this.resolveEntry(raw, sourcePath, exts);
+        const files = this.plugin.library.resolveEntry(raw, sourcePath, exts);
         if (files.length) for (const file of files) items.push({ file });
         else items.push({ missing: raw });
       }
@@ -109,22 +103,6 @@ export class PlaylistManager {
     pl.baseName = lp.baseName || lp.name || pl.name;
     pl.name = lp.name || pl.name;
     return pl;
-  }
-
-  /** Files of an entry; empty if nothing was found. */
-  private resolveEntry(raw: string, sourcePath: string, exts: Set<string>): TFile[] {
-    const lib = this.plugin.library;
-    const link = raw.match(/^!?\[\[([^\]]+)\]\]$/);
-    if (link) {
-      const target = link[1].split('|')[0].split('#')[0].trim();
-      const f = this.plugin.app.metadataCache.getFirstLinkpathDest(target, sourcePath);
-      return lib.isAudio(f, exts) ? [f] : [];
-    }
-    const path = normalizePath(raw.replace(/^["']|["']$/g, '').trim());
-    const af = this.plugin.app.vault.getAbstractFileByPath(path);
-    if (af instanceof TFile) return lib.isAudio(af, exts) ? [af] : [];
-    if (af instanceof TFolder) return lib.filesBelow(af, exts);
-    return [];
   }
 
   /**
@@ -306,6 +284,7 @@ export class PlaylistManager {
       pl: null,
       btn: null,
       text: null,
+      buttons: [],
       refresh: () => {
         if (!entry.btn) return;
         const loaded = this.isLoaded(entry.pl);
@@ -337,12 +316,16 @@ export class PlaylistManager {
 
     this.cards.add(entry);
     const child = new MarkdownRenderChild(card);
-    child.register(() => this.cards.delete(entry));
+    child.register(() => {
+      this.cards.delete(entry);
+      this.releaseButtons(entry);
+    });
     ctx.addChild(child);
   }
 
   private drawCard(card: HTMLElement, pl: Playlist, entry: CardEntry): void {
     card.empty();
+    this.releaseButtons(entry);
     const head = card.createDiv('ad-pl-head');
     setIcon(head.createSpan('ad-pl-head-icon'), 'list-music');
     head.createSpan({ cls: 'ad-pl-head-name', text: pl.name });
@@ -370,17 +353,22 @@ export class PlaylistManager {
         });
       }
       const list = row.createDiv('ad-pl-entries');
+      // The entries are the same sound buttons as in a button block (state, tooltip, middle-click).
+      const { buttons } = this.plugin;
       for (const it of grp.items) {
-        if (!it.file) {
-          list.createSpan({ cls: 'ad-pl-entry is-missing', text: it.missing, attr: { 'aria-label': T.notFound(it.missing) } });
-          continue;
-        }
-        const file = it.file;
-        const e = list.createSpan({ cls: 'ad-pl-entry', text: displayName(file), attr: { 'aria-label': file.path + '\n' + T.entryTip } });
-        e.onclick = () => this.plugin.trigger(g, file, false);
+        const btn = it.file
+          ? buttons.createFileButton(card.doc, g, it.file)
+          : buttons.createMissingButton(card.doc, it.missing, T.notFound(it.missing));
+        list.appendChild(btn);
+        entry.buttons.push(btn);
       }
     }
     if (!any) card.createDiv({ cls: 'ad-empty', text: T.emptyPlaylist });
-    for (const pr of pl.problems) card.createDiv({ cls: 'ad-pl-problem', text: T.unknownLine(pr) });
+    for (const pr of pl.problems) card.createDiv({ cls: 'ad-problem', text: T.unknownLine(pr) });
+  }
+
+  private releaseButtons(entry: CardEntry): void {
+    for (const btn of entry.buttons) this.plugin.buttons.release(btn);
+    entry.buttons = [];
   }
 }

@@ -1,5 +1,6 @@
 import { debounce, Plugin, type TAbstractFile, TFile, TFolder, type WorkspaceLeaf } from 'obsidian';
 import { DEFAULT_MODES, defaultSettings, GROUPS, LABEL, PLUGIN_ICON, VIEW_TYPE } from './constants';
+import { SoundButtons } from './buttons';
 import { AudioEngine } from './engine';
 import { T } from './i18n';
 import { Library } from './library';
@@ -14,6 +15,7 @@ export default class AudioDeckPlugin extends Plugin {
   engine!: AudioEngine;
   library!: Library;
   playlists!: PlaylistManager;
+  buttons!: SoundButtons;
   /** filter texts of the panel (not saved) */
   readonly filters: PerGroup<string> = { music: '', ambiance: '', sfx: '' };
 
@@ -25,12 +27,14 @@ export default class AudioDeckPlugin extends Plugin {
     this.engine = new AudioEngine(this);
     this.library = new Library(this);
     this.playlists = new PlaylistManager(this);
+    this.buttons = new SoundButtons(this);
 
     this.registerView(VIEW_TYPE, (leaf) => new AudioDeckView(leaf, this));
     this.addRibbonIcon(PLUGIN_ICON, T.openDeck, () => void this.activateView());
     this.addSettingTab(new AudioDeckSettingTab(this.app, this));
     this.registerCommands();
     this.playlists.register();
+    this.buttons.register();
 
     this.app.workspace.onLayoutReady(() => {
       const changed = (f: TAbstractFile) => {
@@ -40,6 +44,9 @@ export default class AudioDeckPlugin extends Plugin {
       this.registerEvent(this.app.vault.on('delete', changed));
       this.registerEvent(this.app.vault.on('rename', changed));
       this.playlists.onLayoutReady();
+      // notes rendered before the vault was ready resolve their buttons again
+      this.buttons.refresh();
+      this.buttons.adoptStale();
     });
   }
 
@@ -113,13 +120,15 @@ export default class AudioDeckPlugin extends Plugin {
 
   refreshViews(): void {
     this.playlists.refreshIfDirty();
+    this.buttons.refreshIfDirty();
     this.forEachView((view) => view.render());
   }
 
-  /** Files or settings changed: rebuild the folder index and the playlists, then the views. */
+  /** Files or settings changed: rebuild the folder index, the playlists and the buttons, then the views. */
   invalidateIndex(): void {
     this.library.invalidate();
     this.playlists.markDirty();
+    this.buttons.markDirty();
     this.refreshViewsSoon();
   }
 
@@ -259,20 +268,37 @@ export default class AudioDeckPlugin extends Plugin {
   /* --- Playback --------------------------------------------------------- */
 
   /**
-   * Click (invert = false) or middle-click (invert = true) on a selection tile.
-   * Element already listed (and not transient): toggle play/pause.
+   * Click (invert = false) or middle-click (invert = true) on a selection tile (or a sound button in a note).
+   * Element already listed: toggle play/pause (SFX with Auto-remove: add it once more, see addsInstances).
    * Otherwise add it, starting it according to “Auto-play” (inverted on middle-click).
    */
   trigger(g: Group, file: TFile, invert: boolean): void {
     const m = this.mode(g);
     const cur = this.engine.find(g, file.path);
-    if (cur && !m.removeOnEnd) {
+    if (cur && !this.addsInstances(g)) {
       this.togglePause(cur);
       return;
     }
     const start = invert ? !m.startOnAdd : m.startOnAdd;
     if (start) this.enforceExclusive(g, null);
     void this.engine.play(g, file, { fadeMs: this.fade(g), loop: this.fileLoop(g), paused: !start });
+  }
+
+  /**
+   * Does a click on a sound that is already in the list add it once more (overlapping effects)? Only SFX with
+   * Auto-remove: the instances disappear when they have finished. Otherwise a click toggles play / pause.
+   */
+  private addsInstances(g: Group): boolean {
+    return g === 'sfx' && this.mode(g).removeOnEnd;
+  }
+
+  /** What a click on a tile or button of this file does (tooltip line). */
+  triggerHint(g: Group, path: string): string {
+    const m = this.mode(g);
+    if (this.engine.find(g, path) && !this.addsInstances(g)) return T.hintToggle;
+    const click = m.startOnAdd ? T.hintAddPlay : T.hintAddPaused;
+    const middle = m.startOnAdd ? T.hintAddPaused : T.hintAddPlay;
+    return T.tileHint(click, middle);
   }
 
   /** Exclusive: halt every playing element of the category except `keep`. */
@@ -348,7 +374,7 @@ export default class AudioDeckPlugin extends Plugin {
     if (m.continuous) {
       const next = this.nextVisible(g, sound.file);
       if (!next) return;
-      const listed = m.removeOnEnd ? undefined : this.engine.find(g, next.path);
+      const listed = this.addsInstances(g) ? undefined : this.engine.find(g, next.path);
       if (listed) {
         listed.seek(0);
         this.resumeSound(listed, 0);

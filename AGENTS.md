@@ -27,14 +27,19 @@ User-facing documentation is in `README.md`; this file is for coding agents.
 | `src/engine.ts` | `AudioEngine`: list of active sounds, AudioContext, decoded-buffer cache (LRU), fade ticker, change events |
 | `src/sound.ts` | `Sound`: one sound in an active list (an instance of an audio file, playing or paused); backend `<audio>` (streaming) or decoded `AudioBuffer` (gapless loops) |
 | `src/view.ts` | `AudioDeckView`: the sidebar panel (master row, playlist bar, three category sections, active lists) |
-| `src/library.ts` | `Library`: index of audio files per category root, folder lookups |
-| `src/playlists.ts` | `PlaylistManager`: resolving playlist blocks, loaded playlist, playlists of the open note, code block cards |
-| `src/playlist-parser.ts` | Pure parser for the `audio-deck-playlist` code block |
+| `src/library.ts` | `Library`: index of audio files per category root, folder lookups, resolving playlist and button entries |
+| `src/playlists.ts` | `PlaylistManager`: resolving playlist blocks, loaded playlist, playlists of the open note, code block cards (their entries are sound buttons) |
+| `src/block-parser.ts` | Pure parser for the `audio-deck-playlist` and `audio-deck-buttons` code blocks (shared `parseBlock()`) |
+| `src/buttons.ts` | `SoundButtons`: sound buttons in notes (sound links in reading view, also image buttons and `audio-deck-hidden:` links, `audio-deck-buttons` blocks, playlist card entries, `obsidian://audio-deck`), their play state, replacing stale buttons after a reload (`adoptStale()`) |
+| `src/sound-link-editor.ts` | Live preview: CodeMirror extension that shows sound links as buttons and handles clicks on `audio-deck-hidden:` links |
+| `src/sound-link-parser.ts` | Pure parser for sound links (`audio-deck:<category>:<file>`), also with an image as label |
 | `src/settings-tab.ts` | Settings tab (declarative settings API: `getSettingDefinitions()`, keys mapped to settings in `createFields()`) |
 | `src/i18n.ts` | All UI texts (`T`). Never hard-code UI strings elsewhere |
 | `src/constants.ts`, `src/types.ts`, `src/utils.ts` | Constants and defaults, shared types, small helpers |
 | `test/*.test.ts` | Unit tests (Node test runner, bundled by `scripts/test.mjs`); only for modules without Obsidian runtime dependencies |
-| `styles.css` | All styles, scoped under `.audio-deck` (panel) and `.ad-pl-card` (cards in notes), ordered by area |
+| `styles.css` | All styles, scoped under `.audio-deck` (panel), `.ad-pl-card` (cards in notes) and `.ad-sound-btn` / `.ad-btn-block` (buttons in notes), ordered by area |
+| `scripts/check-buttons.mjs` | Checks the sound buttons in a real Obsidian with the demo vault (`scripts/obsidian-demo.mjs` drives Obsidian) |
+| `scripts/screenshots.mjs`, `scripts/demo-vault.mjs` | README screenshots from the demo vault; `overview.png` has its own, more compact window size (`OVERVIEW`) |
 
 ## Behaviour rules (keep consistent)
 - Internal switch keys differ from the labels: `startOnAdd` = *Auto-play*, `removeOnEnd` = *Auto-remove*,
@@ -50,6 +55,19 @@ User-facing documentation is in `README.md`; this file is for coding agents.
   in `settings-tab.ts`.
 - Simple mode: fixed `DEFAULT_MODES`, master/category volume and mutes are ignored, playlist switches are ignored.
 - Playlists are identified by note path + index of the block in the note, never by name alone.
+- Playlist entries, button entries and sound link targets are resolved the same way (`Library.resolveEntry()` /
+  `resolveFile()`): `[[link]]`, otherwise a path from the vault root, otherwise a name like in a link. Buttons accept
+  single files only. A sound link or block entry without category plays as SFX (`DEFAULT_ENTRY_GROUP`).
+- Playlist and button blocks share one syntax (`parseBlock()`); a button block only rejects names and switches.
+- Every sound button is created by `SoundButtons` (also the playlist card entries), so state, tooltip and
+  middle-click stay the same everywhere.
+- Buttons in notes act like a click on a tile (`AudioDeckPlugin.trigger()`, tooltip from `triggerHint()`).
+  A click on a listed sound toggles play / pause; only SFX with *Auto-remove* adds another instance (`addsInstances()`).
+- Live preview: the editor extension has the highest precedence (Obsidian's link decorations must not win after the
+  plugin was turned off and on), its replace decorations are inclusive (they also cover Obsidian's link icon at the
+  end of a link) and it scans whole visible lines (Obsidian cuts its embeds out of `visibleRanges`).
+- `audio-deck-hidden:` links keep Obsidian's rendering: reading view wires the rendered link (`wireHiddenLink()`),
+  live preview captures clicks with native listeners (CodeMirror does not pass events inside Obsidian's widgets).
 - Names are shortened at the front (`…specific part`) by `fitAll()` / `shorten()` in the view, not by CSS.
 - Selection tiles must not change their font weight when active (it would break the shortening): use background tints.
 - No inline styles: dynamic values are passed as CSS variables with `setCssProps()` (`--ad-tile-min`,
@@ -62,10 +80,12 @@ User-facing documentation is in `README.md`; this file is for coding agents.
 - The target vault comes from `OBSIDIAN_VAULT` or the git-ignored file `.vault` (first line = vault path);
   `scripts/deploy.mjs` copies `main.js`, `manifest.json`, `styles.css` to `<vault>/.obsidian/plugins/audio-deck/`.
 - After deploying, the user has to turn the plugin off and on in Obsidian. The UI and the audio playback are not
-  covered by automated tests: describe what was verified and what still needs a check in Obsidian.
+  covered by the unit tests: describe what was verified and what still needs a check in Obsidian.
+  `npm run check-buttons` (after `npm run build`) checks the sound buttons in a real Obsidian with the demo vault.
 - `npm run lint` runs ESLint with `eslint-plugin-obsidianmd`, the rule set of Obsidian's community plugin scanner.
   Keep it free of errors and warnings (`minAppVersion` is 1.13.0, so the declarative settings API is used and no
   API newer than that).
-- Releases: `npm version patch|minor|major` updates `package.json`, `manifest.json` and `versions.json`
+- Releases: `npm version patch|minor|major -m "Release %s: …"` (a descriptive message, never just the version)
+  updates `package.json`, `manifest.json` and `versions.json`
   (`.npmrc` keeps the tag without a `v` prefix, as Obsidian requires);
   pushing the tag triggers `.github/workflows/release.yml`.

@@ -1,0 +1,15 @@
+{
+  // Node scripts (JavaScript): only for the type-aware lint rules, they are not type-checked or compiled.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2022"],
+    "types": ["node"],
+    "allowJs": true,
+    "checkJs": false,
+    "noEmit": true,
+    "skipLibCheck": true
+  },
+  "include": ["*.mjs"]
+}

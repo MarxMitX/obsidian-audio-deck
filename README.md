@@ -2,10 +2,10 @@
 
 A sidebar soundboard for [Obsidian](https://obsidian.md), made for game masters of tabletop role-playing games.
 Audio Deck plays **music**, **ambiance** and **sound effects** from the audio files in your vault – with fades,
-loops, playlists written into your session notes, and a compact panel that stays out of the way while you run
-the game.
+loops, playlists and sound buttons written into your session notes, and a compact panel that stays out of the way
+while you run the game.
 
-![Audio Deck next to a session note with playlists](docs/images/overview.png)
+![Audio Deck next to a session note with sound buttons and playlists](docs/images/overview.png)
 
 ## Contents
 
@@ -16,6 +16,7 @@ the game.
 - [Using the panel](#using-the-panel)
 - [Switches](#switches)
 - [Playlists](#playlists)
+- [Sound buttons](#sound-buttons)
 - [Simple mode](#simple-mode)
 - [Commands](#commands)
 - [Settings](#settings)
@@ -35,6 +36,8 @@ the game.
 - **Fades** when starting, stopping, pausing and switching.
 - **Mute with memory** on every level: the volume is kept when you unmute.
 - **Playlists in your notes**: prepare the sounds of a scene in a code block and load them with one click.
+- **Sound buttons in your notes**: play a single sound from a link, an image or a button block – in text, callouts
+  and tables; or keep the link as it is and let it play when clicked.
 - **Simple mode** with sensible fixed defaults for a minimal panel.
 - Gapless loops for short files, streaming for long music files.
 - Long names are shortened at the front (`…Forest - Night`), where file names are usually most specific.
@@ -107,7 +110,7 @@ URL of this repository.
 | Hover a tile | Shows the path and what a click will do. |
 
 A tile is **tinted** while its sound is playing and has a **dashed border** while it is paused in the active list.
-With *Auto-remove* on, every click adds a new instance, so effects can overlap.
+In *SFX* with *Auto-remove* on, every click adds a new instance, so effects can overlap.
 
 ### Active list
 
@@ -189,8 +192,9 @@ SFX: Auto-play, Auto-remove
 | Line | Meaning |
 |---|---|
 | `Name: "…"` | Optional. Without a name, the playlist is named after the note. |
-| `Music:` / `Ambiance:` / `SFX:` | Starts a category. Optional switches may follow after the colon. |
+| `Music:` / `Ambiance:` / `SFX:` | Starts a category. Optional switches may follow after the colon. Entries before the first category line are SFX. |
 | `- [[File.mp3]]` | An audio file, linked like any other file in Obsidian (by name; the path is only needed if the name is not unique). |
+| `- File.mp3` | The same without brackets: a file by name. |
 | `- Path/from/the/vault/root` | A file, or a **folder**: all audio files inside it (including subfolders) are added. |
 | `# …` | A comment line. |
 
@@ -205,7 +209,8 @@ In reading view and live preview, the block is shown as a **card** with all entr
 ![Playlist cards in a note: the loaded one is highlighted](docs/images/playlist-card.png)
 
 - Click **Load into Audio Deck** to load it. The card is highlighted while it is loaded.
-- Click an entry on the card to add that sound, just like clicking its tile in the panel.
+- The entries are [sound buttons](#sound-buttons): a click adds that sound, just like clicking its tile in the panel,
+  and they are tinted while their sound plays and dashed while it is paused.
 - Entries that cannot be found are shown crossed out; lines that are not understood are listed below the card.
 
 The **playlist bar** in the panel also shows the playlists of the currently open note (▷) – click one to load it.
@@ -224,6 +229,98 @@ show the playlist's entries. Everything else works as before.
 
 The loaded playlist is remembered when you switch notes or restart Obsidian. When you edit its block, the loaded
 playlist follows the changes.
+
+## Sound buttons
+
+Buttons in your notes play a single sound – like a click on its tile in the panel, with the switches of its
+category. They are tinted while the sound is playing and dashed while it is paused; a middle-click works like on the
+tiles.
+
+![Sound buttons in a note: in the text, a callout, a table and a button block](docs/images/buttons.png)
+
+### Sound links
+
+A Markdown link with an `audio-deck:` target becomes a button, wherever Obsidian renders Markdown – in text, lists,
+callouts and tables, in reading view and live preview:
+
+```markdown
+[Rain](audio-deck:ambiance:Rain Heavy.mp3)
+[Door](audio-deck:Door Creak.mp3)
+[Battle](audio-deck:music:Audio/Music/Battle/Epic Fight.mp3)
+```
+
+| Part | Meaning |
+|---|---|
+| `ambiance:` | The category: `music`, `ambiance` or `sfx`. Without a category (or with an empty one, `audio-deck::Door Creak.mp3`) the sound plays as SFX. |
+| `Rain Heavy.mp3` | The file, like a playlist entry: by name, or as a path from the vault root if the name is not unique. |
+| `[Rain]` | The label of the button. Leave it empty (`[](…)`) to show the file name. |
+
+Spaces in the file name can be written as they are (`<audio-deck:…>` and `%20` work too). In live preview, clicking a
+button plays it; to edit the link, click next to it or move the cursor into it with the arrow keys.
+
+### Image buttons
+
+With an image as the label, the button shows the image – e.g. portraits of creatures that play their sound. Both ways
+Obsidian writes images work:
+
+```markdown
+[![Goblin|60](Goblin.png)](audio-deck:Goblin Laugh.mp3)
+[![[Wolf.png|60]]](audio-deck:Wolf Howl.mp3)
+```
+
+The image is found like any image in Obsidian (by name, by path, or a URL). `|60` sets the width (`|60x40` width and
+height); without a size, the image is 64 px high. The alt text (`Goblin`) is shown in the tooltip; if the image is
+not found, the button shows the alt text (or the file name) instead.
+
+### Links without a button
+
+With `audio-deck-hidden:` instead of `audio-deck:`, a link keeps its usual look – a text link or the plain image – and
+plays its sound when clicked, also with a middle-click:
+
+```markdown
+The bard hums [a tavern song](audio-deck-hidden:music:Drunken Bard.mp3).
+[![[Goblin.png|60]]](audio-deck-hidden:Goblin Laugh.mp3)
+```
+
+These links do not show whether the sound is playing. In reading view they get the classes `ad-sound-link` and
+`is-active` / `is-paused`, so a CSS snippet can style them.
+
+### Button block
+
+A code block with the language `audio-deck-buttons` shows a row of buttons. Entries are written like in a playlist –
+with `[[…]]`, Obsidian suggests the file names while you type:
+
+````markdown
+```audio-deck-buttons
+- [[Sword Clash.mp3]]
+- Fireball.mp3
+- [[Healing Spell.mp3|Heal]]
+Music:
+- [[Dragon Attack.mp3]]
+```
+````
+
+Like in a playlist, entries before the first category line play as SFX, and `Music:`, `Ambiance:` and `SFX:` set the
+category of the entries that follow. The alias of a link (`|Heal`) becomes the label. Unlike a playlist, a button
+block has no name and no switches, and its entries are single files, not folders.
+
+### From other plugins and apps
+
+`obsidian://audio-deck?ambiance=Rain%20Heavy.mp3` plays a sound like a button. The parameter is the category
+(`music`, `ambiance`, `sfx`; `file` plays as SFX), its value the file like in a playlist entry. Use it as a link in a
+note, in a button of another plugin, or from an app outside Obsidian (e.g. a Stream Deck; add
+`&vault=<vault name>` if you have several vaults). For example with
+[Meta Bind](https://github.com/mProjectsCode/obsidian-meta-bind-plugin):
+
+````markdown
+```meta-bind-button
+label: Rain
+style: default
+actions:
+  - type: open
+    link: obsidian://audio-deck?ambiance=Rain%20Heavy.mp3
+```
+````
 
 ## Simple mode
 
@@ -286,7 +383,8 @@ All commands can be bound to hotkeys under *Settings → Hotkeys* (search for �
 |---|---|
 | “No root folder set” | Set the root folder of the category in the settings. |
 | “No audio files found” | Check the root folder path and the *File extensions* setting. |
-| A playlist entry is crossed out | The link or path does not point to an existing audio file. Check spelling and extension. |
+| A playlist entry or sound button is crossed out | The link or path does not point to an existing audio file. Check spelling and extension; the tooltip shows what was not found. |
+| A sound link stays a plain link | Check the start of the target: `audio-deck:` (a button) or `audio-deck-hidden:` (a link that plays). |
 | A line is listed below the playlist card | It is not understood: check the category names (`Music`, `Ambiance`, `SFX`) and switch names. |
 | No sound at all | Check master, category and sound volume and the mute buttons (a muted level shows a red, crossed-out speaker). Simple mode ignores master and category volume. |
 | Panel content is hidden behind the status bar | Turn on *Keep clear of the status bar* or set *Extra space at the bottom*. |
@@ -299,16 +397,17 @@ and collects no data. Its settings are stored in the plugin folder of your vault
 
 ## Development
 
-Requirements: Node.js 18 or newer.
+Requirements: Node.js 22 or newer.
 
 ```bash
 npm install
 npm run dev         # watch mode: rebuilds on every change and copies the plugin into your vault
 npm run build       # type check + production build (main.js)
 npm run lint        # ESLint with Obsidian's official plugin rules
-npm test            # unit tests (playlist parser, helpers)
+npm test            # unit tests (block and sound link parsers)
 npm run deploy      # build and copy into your vault once
 npm run screenshots # rebuild the demo vault and retake the README screenshots (after npm run build)
+npm run check-buttons # check the sound buttons in a real Obsidian with the demo vault (after npm run build)
 ```
 
 The target vault is read from the environment variable `OBSIDIAN_VAULT` or from a file `.vault` in the project root
@@ -316,9 +415,10 @@ The target vault is read from the environment variable `OBSIDIAN_VAULT` or from 
 After copying, turn the plugin off and on again in Obsidian (or use the *Hot Reload* plugin).
 
 The screenshots in `docs/images/` are taken in a real Obsidian: `scripts/demo-vault.mjs` builds a demo vault in
-`.demo-vault/` (silent audio files generated with `ffmpeg`, a session note with playlists), and
-`scripts/screenshots.mjs` opens it with a separate profile in `.demo-profile/` and saves the images. It uses the
-Flathub package by default; set `OBSIDIAN_CMD` (e.g. `OBSIDIAN_CMD=obsidian`) for another installation.
+`.demo-vault/` (silent audio files generated with `ffmpeg`, session notes with playlists and sound buttons), and
+`scripts/screenshots.mjs` opens it with a separate profile in `.demo-profile/` and saves the images.
+`scripts/obsidian-demo.mjs` starts and drives Obsidian, also for `scripts/check-buttons.mjs`. It uses the Flathub
+package by default; set `OBSIDIAN_CMD` (e.g. `OBSIDIAN_CMD=obsidian`) for another installation.
 `npm run demo-vault` builds only the vault, e.g. to try the plugin by hand.
 
 ### Project structure
@@ -329,7 +429,9 @@ Flathub package by default; set `OBSIDIAN_CMD` (e.g. `OBSIDIAN_CMD=obsidian`) fo
 | `src/engine.ts`, `src/sound.ts` | Audio engine and a single sound in an active list (`<audio>` streaming or decoded buffer) |
 | `src/view.ts` | The sidebar panel |
 | `src/library.ts` | Index of the audio files per category |
-| `src/playlists.ts`, `src/playlist-parser.ts` | Playlist blocks: parsing, resolving, loading, cards |
+| `src/block-parser.ts` | Parser for playlist and button blocks |
+| `src/playlists.ts` | Playlist blocks: resolving, loading, cards |
+| `src/buttons.ts`, `src/sound-link-parser.ts`, `src/sound-link-editor.ts` | Sound buttons: links (text and images), button blocks, `obsidian://audio-deck`, live preview |
 | `src/settings-tab.ts` | Settings tab |
 | `src/i18n.ts` | All UI texts (English; more languages can be added) |
 | `src/constants.ts`, `src/types.ts`, `src/utils.ts` | Constants and defaults, shared types, small helpers |
@@ -339,7 +441,8 @@ Flathub package by default; set `OBSIDIAN_CMD` (e.g. `OBSIDIAN_CMD=obsidian`) fo
 ### Release
 
 ```bash
-npm version patch   # or minor / major: updates package.json, manifest.json and versions.json, tags e.g. 1.0.1
+# or minor / major: updates package.json, manifest.json and versions.json, commits and tags e.g. 1.0.1
+npm version patch -m "Release %s: <what changed>"
 git push --follow-tags
 ```
 

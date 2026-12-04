@@ -4,6 +4,7 @@ import { T } from './i18n';
 import type AudioDeckPlugin from './main';
 import type { Group } from './types';
 import { Sound } from './sound';
+import type { PlayState } from './utils';
 
 interface BufferEntry {
   bytes: number;
@@ -111,6 +112,12 @@ export class AudioEngine {
 
   find(group: Group, path: string): Sound | undefined {
     return this.sounds.find((sound) => sound.group === group && sound.path === path);
+  }
+
+  /** Is the file in the active list of the category, and does it play? */
+  playState(group: Group, path: string): PlayState {
+    const sound = this.find(group, path);
+    return sound ? (sound.paused ? 'paused' : 'playing') : null;
   }
 
   /** Adds an element to the active list and starts it (or keeps it paused). */

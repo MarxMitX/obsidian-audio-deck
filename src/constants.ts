@@ -2,6 +2,13 @@ import type { AudioDeckSettings, Group, ModeKey, Modes, PerGroup } from './types
 
 export const VIEW_TYPE = 'audio-deck';
 export const PLAYLIST_LANG = 'audio-deck-playlist';
+export const BUTTON_LANG = 'audio-deck-buttons';
+/** Scheme of sound links in notes (`[Rain](audio-deck:ambiance:Rain.mp3)`) and action of `obsidian://audio-deck`. */
+export const SOUND_SCHEME = 'audio-deck';
+/** Scheme of sound links that keep their look (text or image link) instead of becoming a button. */
+export const HIDDEN_SCHEME = 'audio-deck-hidden';
+/** Category of block entries and sound links that name none. */
+export const DEFAULT_ENTRY_GROUP: Group = 'sfx';
 /** Icon of the ribbon button and the panel tab. */
 export const PLUGIN_ICON = 'music';
 

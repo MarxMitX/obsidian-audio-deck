@@ -6,7 +6,7 @@
 // root. `.vault` is git-ignored, so personal paths stay out of the repository.
 //
 // Run directly (`node scripts/deploy.mjs`) or via `npm run deploy` / `npm run dev`.
-import { copyFile, mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
@@ -33,7 +33,9 @@ export async function deploy({ quiet = false } = {}) {
   const manifest = JSON.parse(await readFile(path.join(projectRoot, 'manifest.json'), 'utf8'));
   const target = path.join(vault, '.obsidian', 'plugins', manifest.id);
   await mkdir(target, { recursive: true });
-  for (const f of FILES) await copyFile(path.join(projectRoot, f), path.join(target, f));
+  // Write the content instead of copyFile(): copyFile also copies the file mode and deletes the target if that fails,
+  // e.g. on a network share where the existing files belong to another user (but are writable).
+  for (const f of FILES) await writeFile(path.join(target, f), await readFile(path.join(projectRoot, f)));
   console.log(`Deployed ${FILES.join(', ')} to ${target}`);
   return target;
 }

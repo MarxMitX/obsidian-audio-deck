@@ -1,4 +1,4 @@
-import { type TAbstractFile, TFile, TFolder } from 'obsidian';
+import { normalizePath, type TAbstractFile, TFile, TFolder } from 'obsidian';
 import { ALL, GROUPS, ROOT } from './constants';
 import type AudioDeckPlugin from './main';
 import type { FolderIndex, Group, PerGroup } from './types';
@@ -68,6 +68,38 @@ export class Library {
     };
     walk(folder);
     return files.sort((a, b) => collator.compare(a.path, b.path));
+  }
+
+  /**
+   * Audio files of a playlist entry (`[[File.mp3]]`, `File.mp3`, `Folder/File.mp3` or a folder: all audio files
+   * below it). Empty if nothing was found.
+   */
+  resolveEntry(entry: string, sourcePath: string, exts: Set<string> = this.extensions()): TFile[] {
+    const found = this.lookUp(entry, sourcePath);
+    if (found instanceof TFolder) return this.filesBelow(found, exts);
+    return this.isAudio(found, exts) ? [found] : [];
+  }
+
+  /** The audio file of a button entry or sound link; like resolveEntry, but folders do not count. */
+  resolveFile(entry: string, sourcePath: string, exts: Set<string> = this.extensions()): TFile | null {
+    const found = this.lookUp(entry, sourcePath);
+    return this.isAudio(found, exts) ? found : null;
+  }
+
+  /**
+   * File or folder of an entry. A wiki link is resolved like any link in the note; other text first as a path from
+   * the vault root (file or folder), then like a link (by name, or by the end of the path if the name is not unique).
+   */
+  private lookUp(entry: string, sourcePath: string): TAbstractFile | null {
+    const { vault, metadataCache } = this.plugin.app;
+    const link = entry.match(/^!?\[\[([^\]]+)\]\]$/);
+    if (link) {
+      const target = link[1].split('|')[0].split('#')[0].trim();
+      return metadataCache.getFirstLinkpathDest(target, sourcePath);
+    }
+    const text = entry.replace(/^["']|["']$/g, '').trim();
+    if (!text) return null;
+    return vault.getAbstractFileByPath(normalizePath(text)) ?? metadataCache.getFirstLinkpathDest(text, sourcePath);
   }
 
   /** Next file in the same folder; at the end null or (wrap) the first one. */

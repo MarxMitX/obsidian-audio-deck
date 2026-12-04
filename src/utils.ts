@@ -7,6 +7,15 @@ export function clamp01(v: number): number {
   return Math.max(0, Math.min(1, v));
 }
 
+/** Whether a file is in an active list, and if so whether it plays. */
+export type PlayState = 'playing' | 'paused' | null;
+
+/** Tiles and sound buttons: tinted while their file plays, dashed while it is paused. */
+export function showPlayState(el: HTMLElement, state: PlayState): void {
+  el.toggleClass('is-active', state === 'playing');
+  el.toggleClass('is-paused', state === 'paused');
+}
+
 /** Name shown on tiles: file name without extension, underscores as spaces. */
 export function displayName(file: TFile): string {
   return file.basename.replace(/_+/g, ' ').trim();
