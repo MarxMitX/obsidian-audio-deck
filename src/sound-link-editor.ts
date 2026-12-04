@@ -21,11 +21,11 @@ class SoundLinkWidget extends WidgetType {
     return other.href === this.href && other.label === this.label && other.sourcePath === this.sourcePath;
   }
 
-  toDOM(view: EditorView): HTMLElement {
+  toDOM(): HTMLElement {
     // A label that is an image (`![…](…)`, `![[…]]`) makes an image button, its alt text is the label.
     const image = parseLinkImage(this.label);
     const label = image ? image.alt : this.label;
-    return this.buttons.createLinkButton(view.dom.ownerDocument, this.href, label, this.sourcePath, image);
+    return this.buttons.createLinkButton(this.href, label, this.sourcePath, image);
   }
 
   destroy(dom: HTMLElement): void {

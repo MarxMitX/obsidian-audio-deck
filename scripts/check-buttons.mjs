@@ -117,8 +117,15 @@ try {
   await sleep(300);
   check(await cdp.eval(buttonClass(view, 'Dripping Cave')) === 'playing', 'second click plays it, button shows it');
 
-  // obsidian://audio-deck link in the note: music is added paused
-  await cdp.eval(`document.querySelector('.workspace-leaf.mod-active ${view} a[href^="obsidian://audio-deck"]').click()`);
+  // obsidian://audio-deck link in the note: music is added paused. A click on it goes through the operating system,
+  // which may hand it to another Obsidian instance; so the registered handler is called with the link's parameters
+  // (Obsidian's handlers are internal: workspace.protocolHandler.handlers).
+  await cdp.eval(`(() => {
+    const a = document.querySelector('.workspace-leaf.mod-active ${view} a[href^="obsidian://audio-deck"]');
+    const url = new URL(a.getAttribute('href'));
+    const params = { action: url.hostname, ...Object.fromEntries(url.searchParams) };
+    app.workspace.protocolHandler.handlers.get(params.action)(params);
+  })()`);
   await until(cdp, `${PLUGIN}.engine.active('music').some((s) => s.path.endsWith('Skirmish.mp3'))`, 'obsidian:// link')
     .then(() => check(true, 'obsidian://audio-deck link adds the sound'))
     .catch(() => check(false, 'obsidian://audio-deck link adds the sound'));

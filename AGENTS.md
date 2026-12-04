@@ -75,6 +75,15 @@ User-facing documentation is in `README.md`; this file is for coding agents.
 - Follow the Obsidian plugin guidelines (sentence case in UI texts, no “General” settings heading, no default hotkeys,
   no `innerHTML`, clean up everything via `register*()`).
 
+## Findings of Obsidian's plugin scanner
+The scanner of the community plugin directory reports more than `npm run lint` with the same plugin
+(`eslint-plugin-obsidianmd`). Every finding it reports is added here, and where possible enforced in
+`eslint.config.mjs` (`no-restricted-syntax` for `src/`), so it is checked on every change:
+- `obsidianmd/prefer-create-el`: create elements with Obsidian's `createEl()` / `createDiv()` / `createSpan()` /
+  `createFragment()` (on a parent or global), never `document.createElement()` / `doc.createElement()` /
+  `createDocumentFragment()`. Elements created globally move into a pop-out window's document when inserted there.
+  Enforced by lint.
+
 ## Build and test
 - `npm install`, then `npm run dev` (watch + deploy into the vault) or `npm run build`.
 - The target vault comes from `OBSIDIAN_VAULT` or the git-ignored file `.vault` (first line = vault path);

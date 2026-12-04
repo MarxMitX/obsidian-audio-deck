@@ -357,8 +357,8 @@ export class PlaylistManager {
       const { buttons } = this.plugin;
       for (const it of grp.items) {
         const btn = it.file
-          ? buttons.createFileButton(card.doc, g, it.file)
-          : buttons.createMissingButton(card.doc, it.missing, T.notFound(it.missing));
+          ? buttons.createFileButton(g, it.file)
+          : buttons.createMissingButton(it.missing, T.notFound(it.missing));
         list.appendChild(btn);
         entry.buttons.push(btn);
       }

@@ -18,6 +18,22 @@ export default defineConfig([
     },
   },
   {
+    // Findings of Obsidian's community plugin scanner that the recommended rules above do not report (see AGENTS.md).
+    files: ['src/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': ['error',
+        {
+          selector: "CallExpression[callee.property.name='createElement']",
+          message: "Use Obsidian's createEl() / createDiv() / createSpan() (scanner: obsidianmd/prefer-create-el).",
+        },
+        {
+          selector: "CallExpression[callee.property.name='createDocumentFragment']",
+          message: "Use Obsidian's createFragment() (scanner: obsidianmd/prefer-create-el).",
+        },
+      ],
+    },
+  },
+  {
     // node:test returns a promise from test() and describe(); the runner handles them.
     files: ['test/**/*.ts'],
     rules: {

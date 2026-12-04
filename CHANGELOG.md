@@ -3,6 +3,12 @@
 All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.1] – 2026-12-04
+
+### Changed
+- Sound buttons and links are created with Obsidian's DOM helpers, as the community plugin review asks for; no
+  change in behaviour.
+
 ## [1.2.0] – 2026-12-04
 
 ### Added

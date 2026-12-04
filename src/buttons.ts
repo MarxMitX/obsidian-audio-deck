@@ -114,7 +114,7 @@ export class SoundButtons {
           this.wireHiddenLink(fresh, href, sourcePath);
         } else {
           const image = old.getAttr(IMAGE_ATTR);
-          fresh = this.createLinkButton(old.doc, href, old.getAttr(LABEL_ATTR) ?? '', sourcePath,
+          fresh = this.createLinkButton(href, old.getAttr(LABEL_ATTR) ?? '', sourcePath,
             image ? JSON.parse(image) as LinkImage : null);
         }
         old.replaceWith(fresh);
@@ -155,14 +155,16 @@ export class SoundButtons {
   /**
    * Button for a sound link target; a disabled button if the target cannot be used. With an image (the label of the
    * link is an image), the button shows the image; `label` is then its alt text.
+   * Like all elements of this class, it is created with Obsidian's `createEl()`; inserted into a pop-out window,
+   * the browser moves it into that window's document.
    */
-  createLinkButton(doc: Document, href: string, label: string, sourcePath: string, image: LinkImage | null = null): HTMLElement {
+  createLinkButton(href: string, label: string, sourcePath: string, image: LinkImage | null = null): HTMLElement {
     const target = parseSoundHref(href);
     let btn: HTMLElement;
     if (!target || target.error !== undefined) {
-      btn = this.createMissingButton(doc, label || href, problemOf(target));
+      btn = this.createMissingButton(label || href, problemOf(target));
     } else {
-      btn = this.createButton(doc, {
+      btn = this.createButton({
         group: target.group, entry: target.target, sourcePath, label: label || null, file: null, image,
       });
     }
@@ -172,18 +174,17 @@ export class SoundButtons {
   }
 
   /** Button for a file that is already resolved (entries of playlist cards). Release it when it is removed. */
-  createFileButton(doc: Document, g: Group, file: TFile): HTMLElement {
-    return this.createButton(doc, { group: g, entry: null, sourcePath: file.path, label: null, file, image: null });
+  createFileButton(g: Group, file: TFile): HTMLElement {
+    return this.createButton({ group: g, entry: null, sourcePath: file.path, label: null, file, image: null });
   }
 
   /**
    * A live button: its state follows the active lists; a button with an entry is resolved now and again on every
    * file change.
    */
-  private createButton(doc: Document, source: ButtonSource): HTMLElement {
+  private createButton(source: ButtonSource): HTMLElement {
     const { group, image } = source;
-    const el = doc.createElement('button');
-    el.addClass('ad-sound-btn');
+    const el = createEl('button', { cls: 'ad-sound-btn' });
     el.dataset.group = group;
     let imgEl: HTMLImageElement | null = null;
     if (image) {
@@ -253,11 +254,9 @@ export class SoundButtons {
   }
 
   /** A disabled button for an entry or link that cannot be played; a click explains why. */
-  createMissingButton(doc: Document, text: string, reason: string): HTMLElement {
-    const el = doc.createElement('button');
-    el.addClass('ad-sound-btn', 'is-missing');
+  createMissingButton(text: string, reason: string): HTMLElement {
+    const el = createEl('button', { cls: ['ad-sound-btn', 'is-missing'], attr: { title: reason } });
     el.createSpan({ cls: 'ad-sound-btn-name', text });
-    el.setAttr('title', reason);
     el.addEventListener('click', (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
@@ -332,7 +331,7 @@ export class SoundButtons {
       }
       const imageEl = a.querySelector<HTMLElement>(IMAGE_SELECTOR);
       const image = imageEl ? this.imageOf(imageEl) : null;
-      const btn = this.createLinkButton(el.doc, href, image ? image.alt : a.textContent?.trim() ?? '', ctx.sourcePath, image);
+      const btn = this.createLinkButton(href, image ? image.alt : a.textContent?.trim() ?? '', ctx.sourcePath, image);
       a.replaceWith(btn);
       created.push(btn);
     }
@@ -372,14 +371,14 @@ export class SoundButtons {
       after.nodeValue = (after.nodeValue ?? '').slice(tail.length);
       if (parseSoundHref(tail.href)?.hidden) {
         // keeps its look: the image becomes the content of a link
-        const a = this.createHiddenLink(el.doc, tail.href, sourcePath);
+        const a = this.createHiddenLink(tail.href, sourcePath);
         imageEl.replaceWith(a);
         a.appendChild(imageEl);
         created.push(a);
         continue;
       }
       const image = this.imageOf(imageEl);
-      const btn = this.createLinkButton(el.doc, tail.href, image.alt, sourcePath, image);
+      const btn = this.createLinkButton(tail.href, image.alt, sourcePath, image);
       imageEl.replaceWith(btn);
       created.push(btn);
     }
@@ -402,8 +401,7 @@ export class SoundButtons {
     const text = node.nodeValue ?? '';
     const links = findSoundLinks(text);
     if (!links.length) return [];
-    const doc = node.doc;
-    const frag = doc.createDocumentFragment();
+    const frag = createFragment();
     const created: HTMLElement[] = [];
     let pos = 0;
     for (const link of links) {
@@ -411,10 +409,10 @@ export class SoundButtons {
       let btn: HTMLElement;
       if (parseSoundHref(link.href)?.hidden) {
         // keeps its look: a link like the ones Markdown renders
-        btn = this.createHiddenLink(doc, link.href, sourcePath);
+        btn = this.createHiddenLink(link.href, sourcePath);
         btn.setText(link.label || link.href);
       } else {
-        btn = this.createLinkButton(doc, link.href, link.label, sourcePath);
+        btn = this.createLinkButton(link.href, link.label, sourcePath);
       }
       frag.append(btn);
       created.push(btn);
@@ -426,10 +424,8 @@ export class SoundButtons {
   }
 
   /** A link that keeps its look, for sound links that Markdown did not render as links (spaces in the target). */
-  private createHiddenLink(doc: Document, href: string, sourcePath: string): HTMLElement {
-    const a = doc.createElement('a');
-    a.addClass('external-link');
-    a.setAttr('href', '#');
+  private createHiddenLink(href: string, sourcePath: string): HTMLElement {
+    const a = createEl('a', { cls: 'external-link', href: '#' });
     this.wireHiddenLink(a, href, sourcePath);
     return a;
   }
@@ -448,7 +444,7 @@ export class SoundButtons {
     const parsed = parseButtons(source);
     const box = el.createDiv('ad-btn-block');
     const created = parsed.entries.map(({ group, entry }) => {
-      const btn = this.createButton(el.doc, {
+      const btn = this.createButton({
         group, entry, sourcePath: ctx.sourcePath, label: entryAlias(entry), file: null, image: null,
       });
       box.appendChild(btn);
