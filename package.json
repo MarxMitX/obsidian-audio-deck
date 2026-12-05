@@ -1,7 +1,7 @@
 {
   "name": "obsidian-audio-deck",
   "version": "1.2.3",
-  "description": "Play music, ambiance and sound effects from your vault in a sidebar soundboard for game masters, with playlists, fades, loops and sound buttons in your notes.",
+  "description": "Play music, ambiance and sound effects from your vault in a sidebar soundboard for game masters, sorted in folders as deep as you like – with playlists, fades, loops and sound buttons in your notes.",
   "main": "main.js",
   "private": true,
   "scripts": {
