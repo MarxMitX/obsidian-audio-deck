@@ -16,6 +16,10 @@ export interface PlayOptions {
   loop?: boolean;
   /** add the element paused instead of starting it */
   paused?: boolean;
+  /** see Sound.listIndex */
+  listIndex?: number | null;
+  /** see Sound.continueSkips */
+  continueSkips?: number | null;
 }
 
 /** Owns all sounds, the AudioContext, the buffer cache and the fade ticker. */
@@ -54,14 +58,18 @@ export class AudioEngine {
       })(),
     };
     this.buffers.set(key, entry);
+    // the entry is still in the cache (not dropped or replaced while it was decoding)
+    const cached = () => this.buffers.get(key) === entry;
     try {
       const b = await entry.promise;
-      entry.bytes = b.length * b.numberOfChannels * 4;
-      this.bufferBytes += entry.bytes;
-      this.trimCache(key);
+      if (cached()) {
+        entry.bytes = b.length * b.numberOfChannels * 4;
+        this.bufferBytes += entry.bytes;
+        this.trimCache(key);
+      }
       return b;
     } catch (err) {
-      this.buffers.delete(key);
+      if (cached()) this.buffers.delete(key);
       throw err;
     }
   }
@@ -69,7 +77,8 @@ export class AudioEngine {
   private trimCache(keep: string): void {
     for (const [k, e] of this.buffers) {
       if (this.bufferBytes <= BUFFER_CACHE_BYTES) break;
-      if (k === keep) continue;
+      // entries that are still decoding take no space yet
+      if (k === keep || e.bytes === 0) continue;
       this.buffers.delete(k);
       this.bufferBytes -= e.bytes;
     }
@@ -121,8 +130,11 @@ export class AudioEngine {
   }
 
   /** Adds an element to the active list and starts it (or keeps it paused). */
-  async play(group: Group, file: TFile, { fadeMs = 0, loop = false, paused = false }: PlayOptions = {}): Promise<Sound | null> {
+  async play(group: Group, file: TFile, options: PlayOptions = {}): Promise<Sound | null> {
+    const { fadeMs = 0, loop = false, paused = false } = options;
     const sound = new Sound(this, group, file, loop);
+    sound.listIndex = options.listIndex ?? null;
+    sound.continueSkips = options.continueSkips ?? null;
     this.sounds.push(sound);
     this.emit();
     try {
@@ -158,11 +170,21 @@ export class AudioEngine {
         sound.destroy();
         return null;
       }
-      console.error('Audio Deck', err);
-      new Notice(T.cannotPlay(file.path));
-      this.remove(sound);
+      this.fail(sound, err);
       return null;
     }
+  }
+
+  /**
+   * A sound cannot be played (unreadable file, unsupported format): tell the user, take it out of the list and let
+   * the plugin go on (Continue). Removed or stopping sounds are left alone.
+   */
+  fail(sound: Sound, err: unknown): void {
+    if (sound.destroyed || sound.stopping) return;
+    console.error('Audio Deck: cannot play', sound.path, err);
+    new Notice(T.cannotPlay(sound.path));
+    this.remove(sound);
+    this.plugin.onSoundFailed(sound);
   }
 
   /** Fade out and remove from the list. */

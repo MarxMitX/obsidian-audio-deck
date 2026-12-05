@@ -13,6 +13,7 @@
     "demo-vault": "node scripts/demo-vault.mjs",
     "screenshots": "node scripts/screenshots.mjs",
     "check-buttons": "node scripts/check-buttons.mjs",
+    "check-playback": "node scripts/check-playback.mjs",
     "deploy": "npm run build && node scripts/deploy.mjs",
     "version": "node scripts/version-bump.mjs && git add manifest.json versions.json"
   },

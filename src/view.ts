@@ -331,7 +331,7 @@ export class AudioDeckView extends ItemView {
 
     tiles.empty();
     sec.tileMap = new Map();
-    for (const it of items) {
+    for (const [index, it] of items.entries()) {
       const t = tiles.createDiv('ad-tile');
       if (!it.file) {
         const label = it.missing.replace(/^!?\[\[|\]\]$/g, '');
@@ -344,7 +344,7 @@ export class AudioDeckView extends ItemView {
       const name = displayName(file);
       t.createSpan({ cls: 'ad-tile-name ad-fit', text: name }).dataset.full = name;
       t.addEventListener('mouseenter', () => t.setAttr('title', this.tileTooltip(g, file, rel)));
-      t.addEventListener('click', () => p.trigger(g, file, false));
+      t.addEventListener('click', () => p.trigger(g, file, false, index));
       // Middle-click: no autoscroll, opposite start behaviour instead
       t.addEventListener('mousedown', (ev) => {
         if (ev.button === 1) ev.preventDefault();
@@ -352,7 +352,7 @@ export class AudioDeckView extends ItemView {
       t.addEventListener('auxclick', (ev) => {
         if (ev.button !== 1) return;
         ev.preventDefault();
-        p.trigger(g, file, true);
+        p.trigger(g, file, true, index);
       });
       const list = sec.tileMap.get(file.path) ?? [];
       list.push(t);

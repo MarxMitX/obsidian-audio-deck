@@ -39,6 +39,7 @@ User-facing documentation is in `README.md`; this file is for coding agents.
 | `test/*.test.ts` | Unit tests (Node test runner, bundled by `scripts/test.mjs`); only for modules without Obsidian runtime dependencies |
 | `styles.css` | All styles, scoped under `.audio-deck` (panel), `.ad-pl-card` (cards in notes) and `.ad-sound-btn` / `.ad-btn-block` (buttons in notes), ordered by area |
 | `scripts/check-buttons.mjs` | Checks the sound buttons in a real Obsidian with the demo vault (`scripts/obsidian-demo.mjs` drives Obsidian) |
+| `scripts/check-playback.mjs` | Checks playback cases in a real Obsidian: broken files, *Continue* (skipping, files listed twice), playlists in callouts, cards after file changes, renames, saving on unload |
 | `scripts/screenshots.mjs`, `scripts/demo-vault.mjs` | README screenshots from the demo vault; `overview.png` has its own, more compact window size (`OVERVIEW`) |
 
 ## Behaviour rules (keep consistent)
@@ -49,12 +50,20 @@ User-facing documentation is in `README.md`; this file is for coding agents.
   (`mode()` returns the effective switches); the stored values stay unchanged.
 - *Continue* always picks the next element of the **visible** list of the category (loaded playlist or selected
   folder, narrowed by the filter) and wraps around endlessly. `AudioDeckPlugin.visibleItems()` is the single source
-  of that list; the panel renders its tiles from it too.
+  of that list; the panel renders its tiles from it too. It goes on after the list position the sound was started
+  from (`Sound.listIndex`), because a file can be listed twice.
+- A sound that cannot be played is removed with a notice by `AudioEngine.fail()` (also from the `<audio>` element's
+  `error` event); if *Continue* started it, the next file follows, at most once through the list
+  (`Sound.continueSkips`, `AudioDeckPlugin.onSoundFailed()`).
+- `Sound.path` / `name` are read from the `TFile`, which Obsidian renames in place; per-sound volume and mute are
+  stored by path and moved on rename (`moveSoundSettings()`).
 - New settings must be added to `AudioDeckSettings`, `defaultSettings()` and `loadSettings()` (the compiler enforces
   the last one, because `loadSettings()` lists every field); settings shown in the tab also get a `Key` and a `Field`
   in `settings-tab.ts`.
 - Simple mode: fixed `DEFAULT_MODES`, master/category volume and mutes are ignored, playlist switches are ignored.
 - Playlists are identified by note path + index of the block in the note, never by name alone.
+  `extractPlaylists()` finds blocks also in callouts, quotes and lists and skips other code blocks, so the index
+  matches the cards Obsidian renders.
 - Playlist entries, button entries and sound link targets are resolved the same way (`Library.resolveEntry()` /
   `resolveFile()`): `[[link]]`, otherwise a path from the vault root, otherwise a name like in a link. Buttons accept
   single files only. A sound link or block entry without category plays as SFX (`DEFAULT_ENTRY_GROUP`).
@@ -90,7 +99,8 @@ The scanner of the community plugin directory reports more than `npm run lint` w
   `scripts/deploy.mjs` copies `main.js`, `manifest.json`, `styles.css` to `<vault>/.obsidian/plugins/audio-deck/`.
 - After deploying, the user has to turn the plugin off and on in Obsidian. The UI and the audio playback are not
   covered by the unit tests: describe what was verified and what still needs a check in Obsidian.
-  `npm run check-buttons` (after `npm run build`) checks the sound buttons in a real Obsidian with the demo vault.
+  `npm run check-buttons` and `npm run check-playback` (after `npm run build`) check the sound buttons and playback
+  cases in a real Obsidian with the demo vault.
 - `npm run lint` runs ESLint with `eslint-plugin-obsidianmd`, the rule set of Obsidian's community plugin scanner.
   Keep it free of errors and warnings (`minAppVersion` is 1.13.0, so the declarative settings API is used and no
   API newer than that).

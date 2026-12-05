@@ -182,7 +182,7 @@ Each category has five switches above its active list:
 | **Auto-remove** | Sounds disappear from the list when they have finished or are stopped. |
 | **Exclusive** | Only one sound plays at a time. Starting another one fades the previous one out (it stays in the list, paused – or is removed with *Auto-remove*). |
 | **Loop** | A finished file starts again. Ambiance and SFX files up to the size set in the settings loop without a gap. |
-| **Continue** | When a file has finished, the next file of the **visible list** starts – the loaded playlist or the selected folder, including the filter. After the last one, the first one follows, endlessly. |
+| **Continue** | When a file has finished, the next file of the **visible list** starts – the loaded playlist or the selected folder, including the filter. After the last one, the first one follows, endlessly. Files that cannot be played are skipped. |
 
 Some combinations do not make sense, so switches lock each other (shown dimmed; clicking explains why):
 
@@ -444,6 +444,7 @@ npm test            # unit tests (block and sound link parsers)
 npm run deploy      # build and copy into your vault once
 npm run screenshots # rebuild the demo vault and retake the README screenshots (after npm run build)
 npm run check-buttons # check the sound buttons in a real Obsidian with the demo vault (after npm run build)
+npm run check-playback # check playback cases (broken files, Continue, renames) in a real Obsidian (after npm run build)
 ```
 
 The target vault is read from the environment variable `OBSIDIAN_VAULT` or from a file `.vault` in the project root
@@ -453,7 +454,8 @@ After copying, turn the plugin off and on again in Obsidian (or use the *Hot Rel
 The screenshots in `docs/images/` are taken in a real Obsidian: `scripts/demo-vault.mjs` builds a demo vault in
 `.demo-vault/` (silent audio files generated with `ffmpeg`, session notes with playlists and sound buttons), and
 `scripts/screenshots.mjs` opens it with a separate profile in `.demo-profile/` and saves the images.
-`scripts/obsidian-demo.mjs` starts and drives Obsidian, also for `scripts/check-buttons.mjs`. It uses the Flathub
+`scripts/obsidian-demo.mjs` starts and drives Obsidian, also for `scripts/check-buttons.mjs` and
+`scripts/check-playback.mjs`. It uses the Flathub
 package by default; set `OBSIDIAN_CMD` (e.g. `OBSIDIAN_CMD=obsidian`) for another installation.
 `npm run demo-vault` builds only the vault, e.g. to try the plugin by hand.
 

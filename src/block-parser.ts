@@ -43,10 +43,10 @@ const MODE_ALIASES = new Map<string, ModeKey>([
 ]);
 
 /**
- * A fenced code block with the playlist language: ``` or ~~~ (three or more), optionally
- * followed by further words on the opening line. Group 2 is the content.
+ * The opening line of a fenced code block: quote markers of callouts and quotes (group 1), indentation (e.g. in a
+ * list), ``` or ~~~ (three or more, group 2), the language (group 3) and maybe further words.
  */
-const BLOCK_PATTERN = '^(`{3,}|~{3,})[ \\t]*' + PLAYLIST_LANG + '(?:[ \\t][^\\n]*)?\\n([\\s\\S]*?)^\\1[ \\t]*$';
+const OPEN_FENCE = /^((?:[ \t]*>)*)[ \t]*(`{3,}|~{3,})[ \t]*([^\s`]*)/;
 
 /** An entry of a block with its category. */
 export interface BlockEntry {
@@ -153,16 +153,48 @@ function parseSwitches(text: string, modes: Partial<Modes>, problems: string[]):
   }
 }
 
-/** All playlist blocks in the text of a note, in order. */
+/**
+ * All playlist blocks in the text of a note, in order: also in callouts, quotes and lists. Other code blocks are
+ * skipped, so an example inside them does not count.
+ */
 export function extractPlaylists(text: string): PlaylistBlock[] {
   const out: PlaylistBlock[] = [];
-  const re = new RegExp(BLOCK_PATTERN, 'gm');
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(text))) {
-    const line = text.slice(0, m.index).split('\n').length - 1;
-    out.push({ source: m[2], line });
+  const lines = text.split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const open = OPEN_FENCE.exec(lines[i]);
+    if (!open) continue;
+    const [, quotes, fence, lang] = open;
+    const depth = quotes.split('>').length - 1;
+    // Like Markdown, the content loses as much indentation as the opening fence has (e.g. in a list).
+    const indent = /^ */.exec(unquote(lines[i], depth) ?? '')?.[0].length ?? 0;
+    const body: string[] = [];
+    let end = i + 1;
+    for (; end < lines.length; end++) {
+      const inner = unquote(lines[end], depth);
+      if (inner === null || closesFence(inner, fence)) break; // the callout ended, or the closing fence
+      body.push(inner.replace(new RegExp(`^ {0,${indent}}`), '') + '\n');
+    }
+    if (lang === PLAYLIST_LANG) out.push({ source: body.join(''), line: i });
+    i = end; // continue after the block (a block left open runs to the end of its callout or of the note)
   }
   return out;
+}
+
+/** A line inside `depth` quote markers without them (`> > text` → `text`), or null if it has fewer markers. */
+function unquote(line: string, depth: number): string | null {
+  let rest = line;
+  for (let d = 0; d < depth; d++) {
+    const m = /^[ \t]*>[ \t]?/.exec(rest);
+    if (!m) return null;
+    rest = rest.slice(m[0].length);
+  }
+  return rest;
+}
+
+/** Does this line close a code block opened with `fence` (the same character, at least as many)? */
+function closesFence(line: string, fence: string): boolean {
+  const m = /^[ \t]*(`{3,}|~{3,})[ \t]*$/.exec(line);
+  return !!m && m[1][0] === fence[0] && m[1].length >= fence.length;
 }
 
 /** The alias of a wiki link entry (`[[File.mp3|Thunder!]]` → “Thunder!”), or null. */

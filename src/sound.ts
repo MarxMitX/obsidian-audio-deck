@@ -22,8 +22,13 @@ let soundSeq = 0;
  */
 export class Sound {
   readonly id = ++soundSeq;
-  readonly path: string;
-  readonly name: string;
+  /**
+   * Position in the visible list it was started from (tile, Continue), or null. A file can be listed twice in a
+   * playlist; Continue goes on after this position.
+   */
+  listIndex: number | null = null;
+  /** Started by Continue: the number of files before it that could not be played; null otherwise. */
+  continueSkips: number | null = null;
 
   /** fade factor 0..1, multiplied with the volume */
   fade = 0;
@@ -51,8 +56,15 @@ export class Sound {
     readonly file: TFile,
     private loop: boolean,
   ) {
-    this.path = file.path;
-    this.name = displayName(file);
+  }
+
+  /** Read from the file, so that a renamed or moved file is still found by its new path. */
+  get path(): string {
+    return this.file.path;
+  }
+
+  get name(): string {
+    return displayName(this.file);
   }
 
   async load(): Promise<void> {
@@ -72,6 +84,8 @@ export class Sound {
       el.loop = this.loop;
       el.volume = 0;
       el.addEventListener('ended', () => this.handleEnded());
+      // The file cannot be read or decoded; also while it waits paused in the list.
+      el.addEventListener('error', () => this.engine.fail(this, el.error));
       el.src = this.engine.plugin.app.vault.getResourcePath(this.file);
       this.el = el;
     }
@@ -271,7 +285,9 @@ export class Sound {
         this.startSource(this.offset);
       }
     } catch (e) {
-      console.error('Audio Deck', e);
+      // pause() while play() is pending rejects it with an AbortError: paused on purpose, not a failure
+      if (!(e instanceof Error && e.name === 'AbortError')) this.engine.fail(this, e);
+      return;
     }
     await this.fadeTo(1, ms);
   }

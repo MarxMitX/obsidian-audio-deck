@@ -75,6 +75,8 @@ export class PlaylistManager {
       ...this.resolve(np.source, np.sourcePath),
       index: np.index, line: np.line, name: np.name, baseName: np.baseName,
     }));
+    // the cards too: deleted files become missing entries, new files in listed folders appear
+    this.redrawCards();
   }
 
   /* --- Resolving ------------------------------------------------------ */

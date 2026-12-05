@@ -3,6 +3,19 @@
 All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.2] – 2026-12-05
+
+### Fixed
+- A music file that cannot be played (broken, unsupported format) no longer stays in the list as playing when it
+  was added paused: it is removed with a notice, like other sounds.
+- *Continue* skips files that cannot be played instead of stopping; a list of broken files ends after one round.
+- *Continue* follows the position in the list: a file listed twice in a playlist no longer jumps back.
+- Playlists in callouts, quotes and lists are found: their card shows them as loaded, and the panel lists them.
+- Playlist cards follow file changes: deleted files are shown as missing, new files in listed folders appear.
+- Renaming or moving an audio file keeps its sound in the list (state of tiles and buttons) and its volume and mute.
+- Settings changed just before the plugin is turned off or Obsidian is closed are saved.
+- The cache of decoded sounds no longer miscounts its size when several sounds load at once.
+
 ## [1.2.1] – 2026-12-04
 
 ### Changed

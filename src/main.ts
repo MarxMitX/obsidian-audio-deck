@@ -42,7 +42,10 @@ export default class AudioDeckPlugin extends Plugin {
       };
       this.registerEvent(this.app.vault.on('create', changed));
       this.registerEvent(this.app.vault.on('delete', changed));
-      this.registerEvent(this.app.vault.on('rename', changed));
+      this.registerEvent(this.app.vault.on('rename', (f, oldPath) => {
+        this.moveSoundSettings(oldPath, f.path);
+        changed(f);
+      }));
       this.playlists.onLayoutReady();
       // notes rendered before the vault was ready resolve their buttons again
       this.buttons.refresh();
@@ -51,6 +54,8 @@ export default class AudioDeckPlugin extends Plugin {
   }
 
   onunload(): void {
+    // settings changed just before (e.g. a volume slider) are saved now, not lost with the pending timer
+    this.saveSoon.run();
     this.engine.destroy();
   }
 
@@ -257,12 +262,26 @@ export default class AudioDeckPlugin extends Plugin {
     return items;
   }
 
-  /** Next element for Continue: after `file` in the visible list, endless (after the last comes the first). */
-  private nextVisible(g: Group, file: TFile): TFile | null {
-    const list = this.visibleItems(g).flatMap((it) => (it.file ? [it.file] : []));
-    if (!list.length) return this.library.nextSibling(file, true);
-    const i = list.findIndex((f) => f.path === file.path);
-    return list[(i + 1) % list.length]; // not in the list (any more): start with the first one
+  /**
+   * Next element for Continue: after `file` in the visible list, endless (after the last comes the first).
+   * `index` is the position `file` was started from (Sound.listIndex): a file can be listed twice in a playlist.
+   * Returns the file and its position (null if the list is empty and the next file of the folder is used).
+   */
+  private nextVisible(g: Group, file: TFile, index: number | null): { file: TFile; index: number | null } | null {
+    const items = this.visibleItems(g);
+    if (!items.some((it) => it.file)) {
+      const sibling = this.library.nextSibling(file, true);
+      return sibling ? { file: sibling, index: null } : null;
+    }
+    const pos = index !== null && items[index]?.file?.path === file.path
+      ? index
+      : items.findIndex((it) => it.file?.path === file.path); // -1 if not in the list (any more): start at the top
+    for (let step = 1; step <= items.length; step++) {
+      const i = (pos + step) % items.length;
+      const next = items[i].file;
+      if (next) return { file: next, index: i };
+    }
+    return null;
   }
 
   /* --- Playback --------------------------------------------------------- */
@@ -272,16 +291,17 @@ export default class AudioDeckPlugin extends Plugin {
    * Element already listed: toggle play/pause (SFX with Auto-remove: add it once more, see addsInstances).
    * Otherwise add it, starting it according to “Auto-play” (inverted on middle-click).
    */
-  trigger(g: Group, file: TFile, invert: boolean): void {
+  trigger(g: Group, file: TFile, invert: boolean, listIndex: number | null = null): void {
     const m = this.mode(g);
     const cur = this.engine.find(g, file.path);
     if (cur && !this.addsInstances(g)) {
+      if (listIndex !== null) cur.listIndex = listIndex;
       this.togglePause(cur);
       return;
     }
     const start = invert ? !m.startOnAdd : m.startOnAdd;
     if (start) this.enforceExclusive(g, null);
-    void this.engine.play(g, file, { fadeMs: this.fade(g), loop: this.fileLoop(g), paused: !start });
+    void this.engine.play(g, file, { fadeMs: this.fade(g), loop: this.fileLoop(g), paused: !start, listIndex });
   }
 
   /**
@@ -372,20 +392,61 @@ export default class AudioDeckPlugin extends Plugin {
     }
 
     if (m.continuous) {
-      const next = this.nextVisible(g, sound.file);
-      if (!next) return;
-      const listed = this.addsInstances(g) ? undefined : this.engine.find(g, next.path);
-      if (listed) {
-        listed.seek(0);
-        this.resumeSound(listed, 0);
-      } else {
-        this.enforceExclusive(g, null);
-        void this.engine.play(g, next, { fadeMs: 0, loop: this.fileLoop(g) });
-      }
+      this.continueAfter(g, sound.file, sound.listIndex, 0);
     } else if (m.loop) {
       // Normally the file loops by itself and never ends; this is only a fallback.
       // (Loop locks Auto-remove, so the element is still in the list.)
       this.resumeSound(sound, 0);
     }
+  }
+
+  /**
+   * Continue: start the element after `file` (started from position `index`) in the visible list.
+   * `skips` counts the files just before that could not be played.
+   */
+  private continueAfter(g: Group, file: TFile, index: number | null, skips: number): void {
+    const next = this.nextVisible(g, file, index);
+    if (!next) return;
+    const listed = this.addsInstances(g) ? undefined : this.engine.find(g, next.file.path);
+    if (listed) {
+      listed.listIndex = next.index;
+      listed.continueSkips = skips;
+      listed.seek(0);
+      this.resumeSound(listed, 0);
+    } else {
+      this.enforceExclusive(g, null);
+      void this.engine.play(g, next.file, {
+        fadeMs: 0, loop: this.fileLoop(g), listIndex: next.index, continueSkips: skips,
+      });
+    }
+  }
+
+  /**
+   * A sound could not be played and was removed (AudioEngine.fail). If Continue started it, go on with the next
+   * file, so one broken file does not end the music – at most once through the list, so a list of broken files ends.
+   */
+  onSoundFailed(sound: Sound): void {
+    const g = sound.group;
+    if (sound.continueSkips === null || !this.mode(g).continuous) return;
+    const skips = sound.continueSkips + 1;
+    if (skips >= this.visibleItems(g).filter((it) => it.file).length) return;
+    this.continueAfter(g, sound.file, sound.listIndex, skips);
+  }
+
+  /** A file or folder was renamed or moved: its sounds keep their volume and mute. */
+  private moveSoundSettings(oldPath: string, newPath: string): void {
+    const move = <T>(map: Record<string, T>): boolean => {
+      let moved = false;
+      for (const key of Object.keys(map)) {
+        if (key !== oldPath && !key.startsWith(oldPath + '/')) continue;
+        map[newPath + key.slice(oldPath.length)] = map[key];
+        delete map[key];
+        moved = true;
+      }
+      return moved;
+    };
+    const volume = move(this.settings.soundVolume);
+    const muted = move(this.settings.soundMuted);
+    if (volume || muted) this.saveSoon();
   }
 }

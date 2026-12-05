@@ -78,6 +78,33 @@ describe('extractPlaylists', () => {
   test('ignores languages that only start with the playlist language', () => {
     assert.deepEqual(extractPlaylists('```audio-deck-playlistx\nMusic:\n```\n'), []);
   });
+
+  test('finds blocks in callouts, quotes and lists', () => {
+    const text = [
+      '> [!note] Scene',                 // 0
+      '> ```audio-deck-playlist',        // 1
+      '> Music:',                        // 2
+      '> - a.mp3',                       // 3
+      '> ```',                           // 4
+      '- Item',                          // 5
+      '  ```audio-deck-playlist',        // 6
+      '  - b.mp3',                       // 7
+      '  ```',                           // 8
+      '> > ```audio-deck-playlist',      // 9
+      '> > - c.mp3',                     // 10
+      'After the quote',                 // 11: the quote ended, so did the block
+    ].join('\n');
+    assert.deepEqual(extractPlaylists(text), [
+      { source: 'Music:\n- a.mp3\n', line: 1 },
+      { source: '- b.mp3\n', line: 6 },
+      { source: '- c.mp3\n', line: 9 },
+    ]);
+  });
+
+  test('skips playlist blocks shown as examples inside other code blocks', () => {
+    const text = '````markdown\n```audio-deck-playlist\n- a.mp3\n```\n````\n```audio-deck-playlist\n- b.mp3\n```';
+    assert.deepEqual(extractPlaylists(text), [{ source: '- b.mp3\n', line: 5 }]);
+  });
 });
 
 describe('parseButtons', () => {
