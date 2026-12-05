@@ -14,6 +14,7 @@
     "screenshots": "node scripts/screenshots.mjs",
     "check-buttons": "node scripts/check-buttons.mjs",
     "check-playback": "node scripts/check-playback.mjs",
+    "listing-screenshots": "node scripts/listing-screenshots.mjs",
     "deploy": "npm run build && node scripts/deploy.mjs",
     "version": "node scripts/version-bump.mjs && git add manifest.json versions.json"
   },

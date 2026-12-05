@@ -10,29 +10,12 @@ import process from 'node:process';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { buildDemoVault } from './demo-vault.mjs';
 import {
-  HEIGHT, openNote, OUT, PLUGIN, setupDemo, setViewport, startObsidian, stopObsidian, until, WIDTH,
+  BUTTONS_NOTE, clickButton, clickTile, HEIGHT, openNote, OUT, PLUGIN, setupDemo, setViewport, startObsidian,
+  startScene, stopObsidian, until, WIDTH,
 } from './obsidian-demo.mjs';
 
 /** The overview is the first image people see: a wide panel and a narrower note, little empty space. */
 const OVERVIEW = { width: 1180, height: 800, panel: 540 };
-
-/** Clicks the selection tile with the given name in a category. */
-const clickTile = (g, name) => `(() => {
-  const t = [...document.querySelectorAll('.audio-deck .ad-group[data-group="${g}"] .ad-tile')]
-    .find((e) => e.querySelector('.ad-tile-name')?.dataset.full === ${JSON.stringify(name)});
-  if (!t) throw new Error('No tile ${name}');
-  t.click();
-})()`;
-
-const BUTTONS_NOTE = 'Sessions/Session 13.md';
-
-/** Clicks the first sound button with the given text in the active note. */
-const clickButton = (name) => `(() => {
-  const b = [...document.querySelectorAll('.workspace-leaf.mod-active .ad-sound-btn')]
-    .find((e) => e.textContent === ${JSON.stringify(name)});
-  if (!b) throw new Error('No button ${name}');
-  b.click();
-})()`;
 
 /** Puts numbered badges (① …) at the given parts of the panel, for the overview image. */
 const MARKERS = [
@@ -61,29 +44,7 @@ const addMarkers = `(() => {
 })()`;
 
 async function scenes(cdp) {
-  // Load the playlist from its card, then build a scene in each category
-  await cdp.eval(`document.querySelector('.ad-pl-card button').click()`);
-  await until(cdp, `!!document.querySelector('.audio-deck .ad-pl-label')`, 'loaded playlist');
-  await cdp.eval(clickTile('music', 'Epic Fight'));
-  await cdp.eval(clickTile('music', 'Ruins'));
-  await cdp.eval(clickTile('ambiance', 'Wind in the ruins'));
-  await cdp.eval(clickTile('ambiance', 'Rain Heavy'));
-  await until(cdp, `[...${PLUGIN}.engine.active('music'), ...${PLUGIN}.engine.active('ambiance')].length === 4 && [...${PLUGIN}.engine.active('music'), ...${PLUGIN}.engine.active('ambiance')].every((s) => !s.loading)`, 'ambiance sounds');
-  await cdp.eval(`(() => {
-    const p = ${PLUGIN};
-    const play = ['Epic Fight.mp3', 'Wind in the ruins.mp3', 'Rain Heavy.mp3'];
-    for (const s of [...p.engine.active('music'), ...p.engine.active('ambiance')]) {
-      if (s.paused && play.some((n) => s.path.endsWith('/' + n))) p.togglePause(s);
-    }
-  })()`);
-  await sleep(500);
-  await cdp.eval(`(() => {
-    const p = ${PLUGIN};
-    p.engine.active('music').find((s) => s.path.endsWith('Epic Fight.mp3')).seek(0.33);
-    p.engine.active('ambiance').find((s) => s.path.endsWith('Rain Heavy.mp3')).seek(0.6);
-  })()`);
-  await sleep(3500); // fades
-  await cdp.eval(`document.activeElement?.blur()`);
+  await startScene(cdp);
 
   // the other images keep the panel width of the start
   const panelWidth = await cdp.eval(`document.querySelector('.mod-right-split').getBoundingClientRect().width`);

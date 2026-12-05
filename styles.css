@@ -73,7 +73,9 @@ button.ad-sound-btn.is-paused:hover { background: color-mix(in srgb, var(--ad-co
   flex-direction: column;
   gap: 6px;
   height: 100%;
-  overflow: hidden;
+  /* Too low for the minimum height of the categories (e.g. on a phone): the panel scrolls. */
+  overflow-x: hidden;
+  overflow-y: auto;
   padding: 6px 8px var(--ad-bottom-space, 6px);
 }
 
@@ -128,7 +130,9 @@ button.ad-sound-btn.is-paused:hover { background: color-mix(in srgb, var(--ad-co
 
 .audio-deck .ad-group {
   flex: 1 1 0;
-  min-height: 0;
+  /* never smaller than its content at the smallest (header, controls, two rows of tiles, the active list),
+     so the categories cannot overlap */
+  min-height: min-content;
   display: flex;
   flex-direction: column;
   gap: 4px;

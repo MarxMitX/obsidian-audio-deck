@@ -443,6 +443,7 @@ npm run lint        # ESLint with Obsidian's official plugin rules
 npm test            # unit tests (block and sound link parsers)
 npm run deploy      # build and copy into your vault once
 npm run screenshots # rebuild the demo vault and retake the README screenshots (after npm run build)
+npm run listing-screenshots # screenshots for the plugin directory, desktop and mobile (after npm run build)
 npm run check-buttons # check the sound buttons in a real Obsidian with the demo vault (after npm run build)
 npm run check-playback # check playback cases (broken files, Continue, renames) in a real Obsidian (after npm run build)
 ```
@@ -454,6 +455,8 @@ After copying, turn the plugin off and on again in Obsidian (or use the *Hot Rel
 The screenshots in `docs/images/` are taken in a real Obsidian: `scripts/demo-vault.mjs` builds a demo vault in
 `.demo-vault/` (silent audio files generated with `ffmpeg`, session notes with playlists and sound buttons), and
 `scripts/screenshots.mjs` opens it with a separate profile in `.demo-profile/` and saves the images.
+`scripts/listing-screenshots.mjs` saves the screenshots for Obsidian's plugin directory to `docs/listing/`:
+an overview and four features, for desktop (1200×800) and for mobile (900×1600, in Obsidian's mobile emulation).
 `scripts/obsidian-demo.mjs` starts and drives Obsidian, also for `scripts/check-buttons.mjs` and
 `scripts/check-playback.mjs`. It uses the Flathub
 package by default; set `OBSIDIAN_CMD` (e.g. `OBSIDIAN_CMD=obsidian`) for another installation.

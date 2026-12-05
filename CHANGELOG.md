@@ -3,6 +3,11 @@
 All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.3] – 2026-12-05
+
+### Fixed
+- On a phone (or in a low panel), the categories of the panel no longer overlap: the panel scrolls instead.
+
 ## [1.2.2] – 2026-12-05
 
 ### Fixed

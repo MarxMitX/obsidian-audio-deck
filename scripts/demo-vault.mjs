@@ -27,16 +27,20 @@ const AUDIO = {
   'Music/Travel/Open Road.mp3': 240,
   'Music/Travel/Mountain Pass.mp3': 212,
   'Music/Mystery/Whispering Halls.mp3': 230,
-  'Ambiance/Forest/Forest - Day.mp3': 60,
-  'Ambiance/Forest/Forest - Night.mp3': 60,
-  'Ambiance/Forest/Wolves Distant.mp3': 45,
-  'Ambiance/Rain/Rain Light.mp3': 60,
-  'Ambiance/Rain/Rain Heavy.mp3': 60,
-  'Ambiance/Rain/Thunderstorm.mp3': 90,
-  'Ambiance/City/Market Crowd.mp3': 75,
-  'Ambiance/City/Harbour.mp3': 80,
-  'Ambiance/Ruins/Wind in the ruins.mp3': 60,
-  'Ambiance/Ruins/Dripping Cave.mp3': 50,
+  // Ambiance is sorted into several levels (README: "Folders at any depth")
+  'Ambiance/Places/Forest/Forest - Day.mp3': 60,
+  'Ambiance/Places/Forest/Birds.mp3': 55,
+  'Ambiance/Places/Forest/Stream.mp3': 70,
+  'Ambiance/Places/Forest/Night/Forest - Night.mp3': 60,
+  'Ambiance/Places/Forest/Night/Owls.mp3': 40,
+  'Ambiance/Places/Forest/Night/Wolves Distant.mp3': 45,
+  'Ambiance/Places/City/Market/Market Crowd.mp3': 75,
+  'Ambiance/Places/City/Harbour/Harbour.mp3': 80,
+  'Ambiance/Places/Ruins/Wind in the ruins.mp3': 60,
+  'Ambiance/Places/Ruins/Cave/Dripping Cave.mp3': 50,
+  'Ambiance/Weather/Rain/Rain Light.mp3': 60,
+  'Ambiance/Weather/Rain/Rain Heavy.mp3': 60,
+  'Ambiance/Weather/Storm/Thunderstorm.mp3': 90,
   'SFX/Weapons/Sword Clash.mp3': 6,
   'SFX/Weapons/Arrow Hit.mp3': 1,
   'SFX/Weapons/Bow Release.mp3': 1,
@@ -65,7 +69,7 @@ Music: Exclusive, Continue
   - [[Ambush.mp3]]
 Ambiance: Loop
   - [[Wind in the ruins.mp3]]
-  - Audio/Ambiance/Rain
+  - Audio/Ambiance/Weather
 SFX: Auto-play, Auto-remove
   - [[Arrow Hit.mp3]]
   - [[Sword Clash.mp3]]
@@ -86,9 +90,7 @@ Ambiance:
 
 const BUTTONS_NOTE = `# Session 13 – Into the depths
 
-The goblins flee into the caves. Arrows fly from the dark – [Arrow Hit](audio-deck:Arrow Hit.mp3) – and one of them
-laughs: [Goblin Laugh](<audio-deck:sfx:Goblin Laugh.mp3>). Deeper inside, water drips:
-[Dripping Cave](audio-deck:ambiance:Dripping Cave.mp3).
+The goblins flee into the caves. Arrows fly from the dark – [Arrow Hit](audio-deck:Arrow Hit.mp3) – and one of them laughs: [Goblin Laugh](<audio-deck:sfx:Goblin Laugh.mp3>). Deeper inside, water drips: [Dripping Cave](audio-deck:ambiance:Dripping Cave.mp3).
 
 > [!tip] Quick sounds
 > [Door Creak](audio-deck:Door Creak.mp3) · [Dragon Roar](audio-deck::Dragon Roar.mp3)
@@ -108,8 +110,7 @@ Music:
 
 Who is there? [![Goblin|56](Goblin.svg)](<audio-deck:Goblin Laugh.mp3>) [![[Wolf.svg|56]]](audio-deck:Wolf%20Howl.mp3) [![Dragon](Dragon.svg)](audio-deck:music:Dragon Attack.mp3)
 
-Without a button, as plain links: the bard hums [a tavern song](audio-deck-hidden:music:Drunken Bard.mp3), a goblin
-peeks in [![[Goblin.svg|40]]](audio-deck-hidden:Goblin%20Laugh.mp3).
+Without a button, as plain links: the bard hums [a tavern song](audio-deck-hidden:music:Drunken Bard.mp3), a goblin peeks in [![[Goblin.svg|40]]](audio-deck-hidden:Goblin%20Laugh.mp3).
 
 From another plugin or app: [Skirmish](obsidian://audio-deck?music=Skirmish.mp3)
 `;
@@ -135,7 +136,7 @@ function portrait([fur, eyes, ears]) {
 
 const PLUGIN_DATA = {
   roots: { music: 'Audio/Music', ambiance: 'Audio/Ambiance', sfx: 'Audio/SFX' },
-  selectedFolder: { music: 'Battle', ambiance: 'Forest', sfx: 'Weapons' },
+  selectedFolder: { music: 'Battle', ambiance: 'Places/Forest', sfx: 'Weapons' },
 };
 
 function makeSilentMp3(file, seconds) {

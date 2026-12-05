@@ -1,5 +1,5 @@
 // Shared helpers for the scripts that drive a real Obsidian with the demo vault
-// (scripts/screenshots.mjs, scripts/check-buttons.mjs).
+// (scripts/screenshots.mjs, scripts/listing-screenshots.mjs, scripts/check-buttons.mjs, scripts/check-playback.mjs).
 //
 // startObsidian() starts Obsidian with a separate profile in `.demo-profile/` (so your own Obsidian and vaults are
 // untouched) and the Chrome DevTools protocol enabled; setupDemo() enables the plugin and opens the session note.
@@ -174,6 +174,56 @@ export async function setupDemo(cdp) {
   await cdp.eval(`document.querySelector('.modal-close-button')?.click()`);
   // Keep the status bar out of the panel images
   await cdp.eval(`document.head.createEl('style', { text: '.status-bar { display: none !important; }' })`);
+}
+
+/* --- Scenes ------------------------------------------------------------ */
+
+/** Clicks the selection tile with the given name in a category. */
+export const clickTile = (g, name) => `(() => {
+  const t = [...document.querySelectorAll('.audio-deck .ad-group[data-group="${g}"] .ad-tile')]
+    .find((e) => e.querySelector('.ad-tile-name')?.dataset.full === ${JSON.stringify(name)});
+  if (!t) throw new Error('No tile ${name}');
+  t.click();
+})()`;
+
+export const BUTTONS_NOTE = 'Sessions/Session 13.md';
+
+/** Clicks the first sound button with the given text in the active note. */
+export const clickButton = (name) => `(() => {
+  const b = [...document.querySelectorAll('.workspace-leaf.mod-active .ad-sound-btn')]
+    .find((e) => e.textContent === ${JSON.stringify(name)});
+  if (!b) throw new Error('No button ${name}');
+  b.click();
+})()`;
+
+/**
+ * The scene of the screenshots: the playlist of the session note loaded from its card, two music tracks (one
+ * playing), two ambiance layers playing.
+ */
+export async function startScene(cdp) {
+  // Load the playlist from its card, then build a scene in each category
+  await cdp.eval(`document.querySelector('.ad-pl-card button').click()`);
+  await until(cdp, `!!document.querySelector('.audio-deck .ad-pl-label')`, 'loaded playlist');
+  await cdp.eval(clickTile('music', 'Epic Fight'));
+  await cdp.eval(clickTile('music', 'Ruins'));
+  await cdp.eval(clickTile('ambiance', 'Wind in the ruins'));
+  await cdp.eval(clickTile('ambiance', 'Rain Heavy'));
+  await until(cdp, `[...${PLUGIN}.engine.active('music'), ...${PLUGIN}.engine.active('ambiance')].length === 4 && [...${PLUGIN}.engine.active('music'), ...${PLUGIN}.engine.active('ambiance')].every((s) => !s.loading)`, 'ambiance sounds');
+  await cdp.eval(`(() => {
+    const p = ${PLUGIN};
+    const play = ['Epic Fight.mp3', 'Wind in the ruins.mp3', 'Rain Heavy.mp3'];
+    for (const s of [...p.engine.active('music'), ...p.engine.active('ambiance')]) {
+      if (s.paused && play.some((n) => s.path.endsWith('/' + n))) p.togglePause(s);
+    }
+  })()`);
+  await sleep(500);
+  await cdp.eval(`(() => {
+    const p = ${PLUGIN};
+    p.engine.active('music').find((s) => s.path.endsWith('Epic Fight.mp3')).seek(0.33);
+    p.engine.active('ambiance').find((s) => s.path.endsWith('Rain Heavy.mp3')).seek(0.6);
+  })()`);
+  await sleep(3500); // fades
+  await cdp.eval(`document.activeElement?.blur()`);
 }
 
 /** Opens a note in the active tab: mode 'preview' (reading view) or 'live' (live preview). */

@@ -41,6 +41,7 @@ User-facing documentation is in `README.md`; this file is for coding agents.
 | `scripts/check-buttons.mjs` | Checks the sound buttons in a real Obsidian with the demo vault (`scripts/obsidian-demo.mjs` drives Obsidian) |
 | `scripts/check-playback.mjs` | Checks playback cases in a real Obsidian: broken files, *Continue* (skipping, files listed twice), playlists in callouts, cards after file changes, renames, saving on unload |
 | `scripts/screenshots.mjs`, `scripts/demo-vault.mjs` | README screenshots from the demo vault; `overview.png` has its own, more compact window size (`OVERVIEW`) |
+| `scripts/listing-screenshots.mjs` | Screenshots for Obsidian's plugin directory in `docs/listing/`: desktop 1200×800 (3:2) and mobile 900×1600 (9:16, `app.emulateMobile()`); scenes shared with the README screenshots are in `scripts/obsidian-demo.mjs` |
 
 ## Behaviour rules (keep consistent)
 - Internal switch keys differ from the labels: `startOnAdd` = *Auto-play*, `removeOnEnd` = *Auto-remove*,
